@@ -13,12 +13,13 @@ N_SIMS = 10_000
 MP_MAP = {"LAK": "L.A", "NJD": "N.J", "SJS": "S.J", "TBL": "T.B"}
 
 DEFAULT_PARAMS = {
-    "gamma_shape": 30.0,      # Gamma-Poisson dispersion of regulation goals (higher = closer to Poisson). 18 until Nov 27 2026; backtest
+    "gamma_shape": 1e6,       # Gamma-Poisson dispersion of regulation goals; 1e5+ = plain Poisson. 18 until Nov 27 2026,
+                              # 30 until Dec 1 2026 (totals check: Poisson + other goals x1.5 fixed the Under lean)
     "b2b_off": 0.94,          # 6% offensive drag for a team on a back-to-back
     "b2b_def": 1.04,          # 4% defensive fatigue penalty (opponent of a B2B team gains)
     "home_ice": 0.035,        # home 5v5 rate x (1 + this), away x (1 - this): 1.035 / 0.965
-    "other_a": 0.24,          # away goals not in 5v5 or 5v4 xG (4v4, 3v3, empty net, 5v3 ...). Was 0.16; backtest
-    "other_h": 0.27,          # same for the home team. Was 0.18
+    "other_a": 0.36,          # away goals not in 5v5 or 5v4 xG (4v4, 3v3, empty net, 5v3 ...). 0.16, then 0.24 (Nov 27)
+    "other_h": 0.405,         # same for the home team. 0.18, then 0.27 (Nov 27)
     "lam_floor": 0.8,         # minimum team lambda
     "ot_xg_weight": 0.60,     # OT/SO: away win chance = weight x away 5v5 xG share + base
     "ot_base": 0.20,
@@ -184,8 +185,11 @@ class Model:
         hlam = max(h_5v5 + h_pp - ag["adj60"] + P["other_h"], P["lam_floor"])
 
         rng = np.random.default_rng(seed)
-        ar = rng.poisson(rng.gamma(shape, alam / shape, self.n_sims))
-        hr = rng.poisson(rng.gamma(shape, hlam / shape, self.n_sims))
+        if shape >= 1e5:  # plain Poisson
+            ar, hr = rng.poisson(alam, self.n_sims), rng.poisson(hlam, self.n_sims)
+        else:
+            ar = rng.poisson(rng.gamma(shape, alam / shape, self.n_sims))
+            hr = rng.poisson(rng.gamma(shape, hlam / shape, self.n_sims))
         ties = ar == hr
         af, hf = ar.copy(), hr.copy()
         if ties.sum() > 0:
