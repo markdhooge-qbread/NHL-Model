@@ -1,0 +1,60 @@
+name: Accuracy
+# How close the model's projections came to actual box scores this season (game flow + player stats, no lines).
+# Start it from the Actions tab: Accuracy > Run workflow. Results land in backtests/results/accuracy/.
+on:
+  workflow_dispatch:
+    inputs:
+      since:
+        description: "Start of the recent window, YYYY-MM-DD (blank = last 7 days)"
+        required: false
+        default: ""
+  push:
+    branches: ["claude/**"]
+    paths: ["backtests/accuracy.py", ".github/workflows/accuracy.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: accuracy-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  accuracy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install numpy pandas requests pytest
+      - name: Tests
+        run: python -m pytest -q tests/test_accuracy.py
+      - uses: actions/cache/restore@v4
+        with:
+          path: backtests/.cache
+          key: accuracy-data-${{ github.run_id }}
+          restore-keys: |
+            accuracy-data-
+            backtest-data-
+      - name: Check the MoneyPuck skater game-by-game file shape
+        run: |
+          curl -s -A "Mozilla/5.0" https://moneypuck.com/moneypuck/playerData/careers/gameByGame/regular/skaters/8478402.csv | head -c 1500 || true
+      - name: Run accuracy check
+        run: python -m backtests.accuracy ${{ github.event.inputs.since && format('--since {0}', github.event.inputs.since) || '' }}
+      - name: Save downloaded data for the next run (even if the run failed)
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: backtests/.cache
+          key: accuracy-data-${{ github.run_id }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: accuracy-results
+          path: backtests/results/accuracy
+      - name: Commit results (not on main)
+        if: github.ref != 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add backtests/results/accuracy
+          git diff --cached --quiet || (git commit -m "Accuracy results" && git pull --rebase origin "${GITHUB_REF_NAME}" && git push)
