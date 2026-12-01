@@ -850,7 +850,7 @@ def save_auto_snapshot(date_str, df, sha):
 def fetch_free_feeds(date_str, bust=0):
     """ESPN game lines and DK props. Cached an hour, so reloads don't refetch."""
     espn_rows, espn_err = odds_feeds.fetch_espn(date_str)
-    dk_rows, dk_err = odds_feeds.fetch_dk_props(date_str)
+    dk_rows, dk_err = odds_feeds.fetch_props(date_str)
     return espn_rows, espn_err, dk_rows, dk_err, datetime.datetime.now(EST).strftime("%-I:%M %p ET")
 
 

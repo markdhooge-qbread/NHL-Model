@@ -8,7 +8,9 @@ rows in the lines-file format (game, market, player, line, over_odds, under_odds
 string, and never raises, so the app can fall back to the screenshot lines file.
 """
 import datetime
+import math
 import re
+from concurrent.futures import ThreadPoolExecutor
 import unicodedata
 from zoneinfo import ZoneInfo
 
@@ -336,6 +338,161 @@ def parse_dk(js, market_kind, date_str):
         rec = min(recs, key=lambda r: abs(_implied(r["over"]) - 0.5))
         rows.append(_row(game, market_kind, player, rec["line"], rec["over"], None, SRC_DK))
     return rows
+
+
+# ----------------------------------------------------------------------------
+# ESPN's copy of DraftKings player props (DK's own site blocks cloud servers with HTTP 403)
+# ----------------------------------------------------------------------------
+ESPN_CORE = "https://sports.core.api.espn.com/v2/sports/hockey/leagues/nhl"
+ESPN_TEAM_ROSTER = "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/teams/{tid}/roster"
+ESPN_DK_PROVIDER = "100"  # ESPN's provider id for DraftKings
+ESPN_PROP_TYPES = {  # ESPN prop type name -> (market, kind)
+    "Total Shots on Goal": ("SOG", "ou"), "Shots on Goal Milestones": ("SOG", "milestone"),
+    "Total Points": ("Pts", "ou"), "Points Milestones": ("Pts", "milestone"),
+    "Anytime Goalscorer": ("Goal", "yes"),
+}
+
+
+def espn_events(js, date_str):
+    """[(event id, 'AWY@HOM', {team id: abbr})] from an ESPN scoreboard payload."""
+    out = []
+    for ev in js.get("events", []) or []:
+        comp = (ev.get("competitions") or [{}])[0]
+        if _et_date(comp.get("date") or ev.get("date")) not in (date_str, None):
+            continue
+        teams, ids = {}, {}
+        for c in comp.get("competitors", []) or []:
+            t = c.get("team", {}) or {}
+            ab = team_abbr(t.get("displayName") or t.get("name"), t.get("abbreviation"))
+            teams[c.get("homeAway")] = ab
+            if t.get("id"):
+                ids[str(t["id"])] = ab
+        if teams.get("away") and teams.get("home") and ev.get("id"):
+            out.append((str(ev["id"]), f"{teams['away']}@{teams['home']}", ids))
+    return out
+
+
+def espn_roster_names(js):
+    """{ESPN athlete id: full name} from a team roster payload."""
+    out = {}
+    for grp in js.get("athletes", []) or []:
+        for a in (grp.get("items") or [grp]) if isinstance(grp, dict) else []:
+            if isinstance(a, dict) and a.get("id") and (a.get("fullName") or a.get("displayName")):
+                out[str(a["id"])] = a.get("fullName") or a.get("displayName")
+    return out
+
+
+def _athlete_id(item):
+    ref = str(((item.get("athlete") or {}).get("$ref")) or "")
+    m = re.search(r"/athletes/(\d+)", ref)
+    return m.group(1) if m else None
+
+
+def parse_espn_props(items, game, names):
+    """Rows for one game's ESPN propBets items (DraftKings prices).
+
+    O/U markets come as two items per player and line with no side label. ESPN lists the Over first; when
+    the matching milestone (N+) price is there, the one closer to it is taken as the Over instead."""
+    ou, ms, yes = {}, {}, {}
+    for it in items or []:
+        mk = ESPN_PROP_TYPES.get(str((it.get("type") or {}).get("name", "")))
+        aid = _athlete_id(it)
+        if not mk or not aid or aid not in names:
+            continue
+        mkt, kind = mk
+        odds = american(_pick(it, "odds.american.value"))
+        if odds is None:
+            continue
+        target = _num(_pick(it, "current.target.value", "odds.total.value"))
+        if kind == "ou" and target is not None:
+            ou.setdefault((mkt, aid, target), []).append(odds)
+        elif kind == "milestone" and target is not None:
+            ms.setdefault((mkt, aid), {})[target] = odds
+        elif kind == "yes":
+            yes.setdefault(aid, odds)
+    rows, have, best = [], set(), {}
+    for (mkt, aid, line), prices in ou.items():
+        if len(prices) < 2:
+            continue
+        a, b = prices[0], prices[1]
+        mil = ms.get((mkt, aid), {}).get(math.floor(line) + 1.0)
+        if mil is not None and abs(_implied(b) - _implied(mil)) < abs(_implied(a) - _implied(mil)):
+            a, b = b, a
+        bal = abs(_implied(a) - 0.5)
+        if (mkt, aid) not in best or bal < best[(mkt, aid)][0]:
+            best[(mkt, aid)] = (bal, line, a, b)
+    for (mkt, aid), (_, line, over, under) in best.items():
+        rows.append(_row(game, mkt, names[aid], line, over, under, SRC_DK))
+        have.add((mkt, aid))
+    for (mkt, aid), steps in ms.items():
+        if (mkt, aid) in have or not steps:
+            continue
+        n, odds = min(steps.items(), key=lambda kv: abs(_implied(kv[1]) - 0.5))
+        rows.append(_row(game, mkt, names[aid], n - 0.5, odds, None, SRC_DK))
+    for aid, odds in yes.items():
+        rows.append(_row(game, "Goal", names[aid], 0.5, odds, None, SRC_DK))
+    return rows
+
+
+def _espn_json(url, timeout, params=None):
+    r = requests.get(url.replace("http://", "https://"), params=params,
+                     headers={"User-Agent": BROWSER_HEADERS["User-Agent"]}, timeout=timeout)
+    if r.status_code == 404:
+        return None
+    if r.status_code != 200:
+        raise RuntimeError(f"HTTP {r.status_code}")
+    return r.json()
+
+
+def fetch_espn_props(date_str, timeout=15):
+    """(rows, error). DraftKings player props as ESPN republishes them: one propBets call per game plus
+    each team's roster for player names."""
+    try:
+        sb = _espn_json(ESPN_SCOREBOARD, timeout, {"dates": date_str.replace("-", ""), "limit": 50})
+    except Exception as exc:  # noqa: BLE001
+        return [], f"ESPN props: scoreboard failed ({exc})"
+    events = espn_events(sb or {}, date_str)
+    if not events:
+        return [], None
+    team_ids = sorted({tid for _, _, ids in events for tid in ids})
+
+    def roster(tid):
+        try:
+            return espn_roster_names(_espn_json(ESPN_TEAM_ROSTER.format(tid=tid), timeout) or {})
+        except Exception:  # noqa: BLE001
+            return {}
+
+    def props(eid):
+        url = f"{ESPN_CORE}/events/{eid}/competitions/{eid}/odds/{ESPN_DK_PROVIDER}/propBets"
+        try:
+            js = _espn_json(url, timeout, {"limit": 1000})
+            return (js or {}).get("items", []), None
+        except Exception as exc:  # noqa: BLE001
+            return [], str(exc)
+
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        names = {}
+        for r in ex.map(roster, team_ids):
+            names.update(r)
+        got = list(ex.map(props, [e[0] for e in events]))
+    rows, errs = [], [e for _, e in got if e]
+    for (eid, game, _), (items, _) in zip(events, got):
+        rows += parse_espn_props(items, game, names)
+    if not rows and errs:
+        return [], f"ESPN props failed ({errs[0]})"
+    return rows, None
+
+
+def fetch_props(date_str, timeout=15):
+    """(rows, error). ESPN's DraftKings props first (works from cloud servers); DK's own feed if that's empty."""
+    rows, err = fetch_espn_props(date_str, timeout)
+    if rows:
+        return rows, None
+    dk_rows, dk_err = fetch_dk_props(date_str, timeout)
+    if dk_rows:
+        return dk_rows, None
+    # DK's own feed is blocked from cloud servers, so its error only matters when ESPN had nothing to say.
+    return [], err or ("no props posted yet" if dk_err and "blocked" in dk_err else dk_err)
 
 
 def fetch_dk_props(date_str, timeout=15):
