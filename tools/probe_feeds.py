@@ -1,39 +1,32 @@
-"""Temporary: check what the free prop feeds return from a cloud server."""
-import datetime, json, sys, os
+"""Temporary: inspect ESPN's DraftKings prop bets feed."""
+import datetime, json, sys, os, collections
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import requests
 import odds_feeds as of
 
 today = datetime.datetime.now(of.EST).date().isoformat()
-print("date", today)
-for url in (of.DK_LEAGUE, "https://sportsbook-nash.draftkings.com/api/sportscontent/dkusoh/v1/leagues/42133",
-            "https://sportsbook-nash.draftkings.com/api/sportscontent/dkuscopa/v1/leagues/42133"):
-    try:
-        r = requests.get(url, headers=of.BROWSER_HEADERS, timeout=20)
-        print("DK", url, r.status_code, len(r.content), r.text[:300].replace("\n", " "))
-        if r.status_code == 200:
-            js = r.json()
-            names = sorted({(c.get("id"), c.get("name")) for lst in of._walk(js, "categories") for c in lst if isinstance(c, dict)}, key=str)
-            print("  categories:", names[:60])
-            subs = sorted({(s.get("categoryId"), s.get("id"), s.get("name")) for lst in of._walk(js, "subcategories") for s in lst if isinstance(s, dict)}, key=str)
-            print("  subcategories:", subs[:120])
-            print("  top keys:", list(js)[:20])
-    except Exception as e:
-        print("DK", url, "ERR", e)
-rows, err = of.fetch_dk_props(today)
-print("fetch_dk_props:", len(rows), err, rows[:3])
-# ESPN core API prop bets
-try:
-    sb = requests.get(of.ESPN_SCOREBOARD, params={"dates": today.replace("-", "")}, timeout=20).json()
-    ev = sb["events"][0]
-    eid = ev["id"]
-    print("ESPN event", eid, ev.get("name"))
-    base = f"https://sports.core.api.espn.com/v2/sports/hockey/leagues/nhl/events/{eid}/competitions/{eid}/odds"
-    o = requests.get(base, timeout=20).json()
-    for it in o.get("items", [])[:5]:
-        print("  provider", it.get("provider", {}).get("id"), it.get("provider", {}).get("name"))
-    for pid in ("100", "40", "58", "1004", "1002"):
-        r = requests.get(f"{base}/{pid}/propBets", params={"limit": 50}, timeout=20)
-        print("  propBets", pid, r.status_code, r.text[:400].replace("\n", " "))
-except Exception as e:
-    print("ESPN ERR", e)
+sb = requests.get(of.ESPN_SCOREBOARD, params={"dates": today.replace("-", "")}, timeout=20).json()
+ev = sb["events"][0]
+eid = ev["id"]
+print("event", eid, ev.get("name"), [c["team"]["abbreviation"] for c in ev["competitions"][0]["competitors"]])
+base = f"https://sports.core.api.espn.com/v2/sports/hockey/leagues/nhl/events/{eid}/competitions/{eid}/odds/100/propBets"
+r = requests.get(base, params={"limit": 1000}, timeout=30).json()
+items = r.get("items", [])
+print("count", r.get("count"), "got", len(items), "pages", r.get("pageCount"))
+for it in items[:4]:
+    print(json.dumps(it)[:1500])
+types = collections.Counter(json.dumps(it.get("type"))[:120] for it in items)
+for t, n in types.most_common(40):
+    print(n, t)
+# keys beyond type
+print(collections.Counter(tuple(sorted(it)) for it in items).most_common(3))
+# one athlete ref
+a = items[0]["athlete"]["$ref"]
+aj = requests.get(a.replace("http://", "https://"), timeout=20).json()
+print("athlete", aj.get("id"), aj.get("displayName"), aj.get("fullName"), json.dumps(aj.get("team"))[:200])
+s = requests.get("https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/summary", params={"event": eid}, timeout=20).json()
+print("summary keys", list(s))
+ro = s.get("rosters") or []
+print("rosters", len(ro), json.dumps(ro[0])[:800] if ro else None)
+bx = (s.get("boxscore") or {}).get("players") or []
+print("box players", len(bx))
