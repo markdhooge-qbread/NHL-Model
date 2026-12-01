@@ -76,13 +76,13 @@ def test_variants_include_live_once_and_respect_pairs():
     v = rb.variants(rb.GRID)
     labels = [x[0] for x in v]
     assert labels[0] == "live" and len(labels) == len(set(labels))
-    assert not any(lbl == "gamma_shape=30" for lbl in labels)  # the live value runs as "live"
-    assert rb.variant_params("other_goals", 0.5) == {"other_a": 0.12, "other_h": 0.135}
+    assert not any(lbl == "gamma_shape=1e+06" for lbl in labels)  # the live value runs as "live"
+    assert rb.variant_params("other_goals", 0.5) == {"other_a": 0.18, "other_h": 0.2025}
     assert rb.variant_params("ot_xg_weight", 0.6) == {"ot_xg_weight": 0.6, "ot_base": 0.2}
 
 
 def test_end_to_end_on_a_synthetic_season(tmp_path):
-    grid = {"gamma_shape": [6.0, 30.0], "home_ice": [0.0, 0.035]}
+    grid = {"gamma_shape": [6.0, 1e6], "home_ice": [0.0, 0.035]}
     vl = rb.variants(grid)
     parts = []
     for season in (2022, 2023):
@@ -129,5 +129,6 @@ def test_backup_params_use_the_actual_starter():
 
 def test_live_parameters_approved_nov_27():
     from model_core import DEFAULT_PARAMS as P
-    assert (P["gamma_shape"], P["other_a"], P["other_h"]) == (30.0, 0.24, 0.27)  # changes 1 and 2, approved by Mark
+    # changes 1 and 2 approved Nov 27; Poisson + other goals x1.5 approved Dec 1 (totals check, Under bias fix)
+    assert (P["gamma_shape"], P["other_a"], P["other_h"]) == (1e6, 0.36, 0.405)
     assert (P["backup_prior"], P["backup_mean"], P["backup_drag"]) == (20.0, -0.18, -0.10)  # change 3 not approved

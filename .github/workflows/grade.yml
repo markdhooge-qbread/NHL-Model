@@ -1,0 +1,36 @@
+name: Grade picks
+# Every morning, grades the saved picks on the picks-data branch against NHL box scores and writes
+# picks/graded.csv and picks/graded_summary.md there. Runs without the site being opened.
+on:
+  schedule:
+    - cron: "15 14 * * *"   # 9:15 AM ET (10:15 AM during daylight time), after every game is final
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: grade-picks
+jobs:
+  grade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: code
+      - uses: actions/checkout@v4
+        with:
+          ref: picks-data
+          path: data
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests numpy pandas
+      - name: Grade
+        run: python code/grading.py --picks-dir data/picks
+      - name: Commit to picks-data
+        working-directory: data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add -f picks/graded.csv picks/graded_summary.md
+          git diff --cached --quiet || (git commit -m "Graded picks $(date -u +%F)" && git pull --rebase origin picks-data && git push origin HEAD:picks-data)

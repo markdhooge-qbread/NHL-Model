@@ -1,7 +1,7 @@
 """NHL Game Flow & Player Prop Model (Streamlit).
 
 Streamlit port of notebooks/player_model.ipynb:
-  1. Slate Sim   - 10,000-iteration Gamma-Poisson Monte Carlo per game
+  1. Slate Sim   - 10,000-iteration Poisson Monte Carlo per game (Gamma-Poisson if gamma_shape < 1e5)
   2. Player Props - SOG, anytime goal %, and 1+ point % for top skaters
   3. Live Tracker - every game's status, period/clock, and model vs. live/final box score
   4. Record       - season-to-date winner hit rate and goal error on final games
@@ -850,7 +850,7 @@ def save_auto_snapshot(date_str, df, sha):
 def fetch_free_feeds(date_str, bust=0):
     """ESPN game lines and DK props. Cached an hour, so reloads don't refetch."""
     espn_rows, espn_err = odds_feeds.fetch_espn(date_str)
-    dk_rows, dk_err = odds_feeds.fetch_dk_props(date_str)
+    dk_rows, dk_err = odds_feeds.fetch_props(date_str)
     return espn_rows, espn_err, dk_rows, dk_err, datetime.datetime.now(EST).strftime("%-I:%M %p ET")
 
 
@@ -2677,5 +2677,5 @@ with tab_rec:
 
 st.caption(
     f"MoneyPuck {SEASON} season summary · NHL API schedule & box scores · "
-    f"{N_SIMS:,} Gamma-Poisson sims (shape {GAMMA_SHAPE:g}) · B2B {B2B_OFF:.2f} off / {B2B_DEF:.2f} def"
+    + (f"{N_SIMS:,} Poisson sims" if GAMMA_SHAPE >= 1e5 else f"{N_SIMS:,} Gamma-Poisson sims (shape {GAMMA_SHAPE:g})") + f" · B2B {B2B_OFF:.2f} off / {B2B_DEF:.2f} def"
 )
