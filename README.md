@@ -19,6 +19,10 @@ Each cell is self-contained and pulls fresh data from MoneyPuck (`SEASON = 2026`
 - Run locally: `pip install -r requirements.txt`, then `streamlit run app.py`
 - Deploy: on Streamlit Community Cloud, create an app from this repo, choose branch `main`, and set the main file to `app.py`.
 
+## Power rankings
+
+The **Power** tab rates all 32 teams by projected goal differential per game at neutral ice against a league-average team, using the game model's own inputs (score/venue-adjusted 5v5 xG, PP and PK xG, the #1 goalie's regressed GSAx), with 25% from actual goal differential over the last 10 games (`power.py`). Its head-to-head view picks any two teams and shows the model's win probability and projected score next to their per-game metrics and season series.
+
 ## DraftKings lines
 
 Each pick is compared with the DraftKings price: line, odds, implied % and edge. Picks without a line show **NA**.

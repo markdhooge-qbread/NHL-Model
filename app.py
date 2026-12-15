@@ -21,10 +21,11 @@ import requests
 import streamlit as st
 
 import clv
+from power import FORM_GAMES, FORM_WEIGHT, fmt_rec, power_rankings, team_form
 import odds_feeds
 from model_core import (  # model math lives in model_core.py so the backtest runs the same code
     B2B_DEF, B2B_OFF, GAMMA_SHAPE, N_SIMS, Model, american_to_prob, implied_3way, implied_no_vig, line_probs,
-    pmf_over_under, prob_to_american,
+    pmf_over_under, prob_to_american, win_prob,
 )
 
 # ----------------------------------------------------------------------------
@@ -1379,7 +1380,8 @@ with st.expander(lbl):
         st.rerun()
     c2.link_button("Open NHL on DraftKings ↗", DK_NHL_URL, width="stretch")
 
-tab_bets, tab_slate, tab_props, tab_live, tab_rec = st.tabs(["Bets", "Slate", "Player Props", "Live Tracker", "Record"])
+tab_bets, tab_slate, tab_power, tab_props, tab_live, tab_rec = st.tabs(
+    ["Bets", "Slate", "Power", "Player Props", "Live Tracker", "Record"])
 
 with tab_slate:
     slate_open = st.toggle("Expand all games", key="slate_expand_all")
@@ -1397,6 +1399,167 @@ with tab_slate:
                 st_html(slate_card(g, sim, ag, hg, dk_lines))
         except Exception as exc:  # noqa: BLE001
             st.error(f"{aa} @ {ha}: could not simulate ({exc})")
+
+# ----------------------------------------------------------------------------
+# Power rankings + head to head
+# ----------------------------------------------------------------------------
+def _signed(x, d=2):
+    return f"{x:+.{d}f}"
+
+
+def _tone(x, good=0.0, scale=1.0):
+    """Green for good, red for bad, grey near zero."""
+    if x >= good + 0.15 * scale:
+        return "#86efac"
+    if x <= good - 0.15 * scale:
+        return "#fca5a5"
+    return "#cbd5e1"
+
+
+def power_table_html(rows, view):
+    if view == "Ranking":
+        head = "<tr><th>#</th><th>Team</th><th>Power</th><th>Win% vs avg</th><th>Record</th><th>L10</th></tr>"
+        body = ""
+        for r in rows:
+            f = r["form"]
+            trend = " 🔥" if r["hot"] >= 0.6 else (" 🧊" if r["hot"] <= -0.6 else "")
+            body += (f"<tr><td>{r['rank']}</td><td><b>{r['team']}</b>{trend}</td>"
+                     f"<td><b style='color:{_tone(r['power'])}'>{_signed(r['power'])}</b></td>"
+                     f"<td>{r['win_avg']*100:.0f}%</td>"
+                     f"<td>{fmt_rec(f['rec']) if f else '—'}</td>"
+                     f"<td>{(fmt_rec(f['l10']) + f' ({_signed(f['l10_gd'], 1)})') if f else '—'}</td></tr>")
+    else:
+        head = ("<tr><th>#</th><th>Team</th><th>5v5 xGF</th><th>5v5 xGA</th><th>PP xG</th><th>PK xGA</th>"
+                "<th>G GSAx</th><th>CF%</th><th>HDCF%</th></tr>")
+        body = ""
+        for r in rows:
+            body += (f"<tr><td>{r['rank']}</td><td><b>{r['team']}</b></td><td>{r['ev_gf']:.2f}</td><td>{r['ev_ga']:.2f}</td>"
+                     f"<td>{r['pp_gf']:.2f}</td><td>{r['pk_ga']:.2f}</td>"
+                     f"<td style='color:{_tone(r['gsax_g'], scale=0.5)}'>{_signed(r['gsax_g'])}</td>"
+                     f"<td>{r['cf_pct']:.1f}</td><td>{r['hdcf_pct']:.1f}</td></tr>")
+    return f"<div class='card'><div class='tbl-wrap'><table class='tbl'>{head}{body}</table></div></div>"
+
+
+def h2h_html(ra, rb, sim, away, home, form):
+    """Side-by-side metrics for two teams, better side in green, plus the model's game projection."""
+    a_is_away = ra["team"] == away
+    pa, ph = (sim["a_win"], sim["h_win"])
+    p_a, p_b = (pa, ph) if a_is_away else (ph, pa)
+    g_a, g_b = (sim["proj_a"], sim["proj_h"]) if a_is_away else (sim["proj_h"], sim["proj_a"])
+    ta, tb = ra["team"], rb["team"]
+
+    def row(label, va, vb, fmt, higher_better=True):
+        if va is None or vb is None:
+            ca = cb = "#cbd5e1"
+        elif abs(va - vb) < 1e-9:
+            ca = cb = "#cbd5e1"
+        else:
+            a_better = (va > vb) == higher_better
+            ca, cb = ("#86efac", "#cbd5e1") if a_better else ("#cbd5e1", "#86efac")
+        sa = fmt(va) if va is not None else "—"
+        sb = fmt(vb) if vb is not None else "—"
+        return f"<tr><td style='color:{ca}'><b>{sa}</b></td><td>{label}</td><td style='color:{cb};text-align:right'><b>{sb}</b></td></tr>"
+
+    fa, fb = form.get(ta), form.get(tb)
+    pct = lambda x: f"{x:.1f}%"  # noqa: E731
+    two = lambda x: f"{x:.2f}"  # noqa: E731
+    sgn = lambda x: _signed(x)  # noqa: E731
+    rows = (
+        row("Power rank", -ra["rank"], -rb["rank"], lambda x: f"#{-x}")
+        + row("Power (goal diff / game)", ra["power"], rb["power"], sgn)
+        + row("Win% vs average team", ra["win_avg"] * 100, rb["win_avg"] * 100, lambda x: f"{x:.0f}%")
+        + row("Points", fa["pts"] if fa else None, fb["pts"] if fb else None,
+              lambda x: f"{x}")
+        + row(f"Last {FORM_GAMES} goal diff / game", fa["l10_gd"] if fa else None, fb["l10_gd"] if fb else None,
+              lambda x: _signed(x, 1))
+        + row("5v5 xGF / game", ra["ev_gf"], rb["ev_gf"], two)
+        + row("5v5 xGA / game", ra["ev_ga"], rb["ev_ga"], two, higher_better=False)
+        + row("xGF% (5v5)", ra["xgf_pct"], rb["xgf_pct"], pct)
+        + row("CF% (5v5)", ra["cf_pct"], rb["cf_pct"], pct)
+        + row("HDCF% (5v5)", ra["hdcf_pct"], rb["hdcf_pct"], pct)
+        + row("PP xG / game", ra["pp_gf"], rb["pp_gf"], two)
+        + row("PK xGA / game", ra["pk_ga"], rb["pk_ga"], two, higher_better=False)
+        + row("Goalie GSAx / game", ra["gsax_g"], rb["gsax_g"], sgn)
+    )
+    rec_a = f" · {fmt_rec(fa['rec'])}" if fa else ""
+    rec_b = f" · {fmt_rec(fb['rec'])}" if fb else ""
+    ga_lbl = f"{ra['goalie']['name']}{goalie_badges(ra['goalie'])}"
+    gb_lbl = f"{rb['goalie']['name']}{goalie_badges(rb['goalie'])}"
+    series = ""
+    if fa:
+        meet = [x for x in fa["games"] if x["opp"] == tb]
+        for x in meet:
+            sfx = "" if x["last"] == "REG" else f" {x['last']}"
+            ag_, hg_ = (x["gf"], x["ga"]) if x["away"] == ta else (x["ga"], x["gf"])
+            series += f"<tr><td>{x['date'][5:]}</td><td>{x['away']} @ {x['home']}</td><td><b>{ag_}–{hg_}</b>{sfx}</td></tr>"
+    series_html = (f"<div class='card'><div class='section'>Season series</div><div class='tbl-wrap'><table class='tbl'>"
+                   f"<tr><th>Date</th><th>Game</th><th>Final</th></tr>{series}</table></div></div>") if series else ""
+    return f"""
+    <div class='card'>
+      <div class='card-head'><div class='card-title'>{away} @ {home}</div>
+        <div class='card-sub'>model sim · projected #1 goalies · no B2B</div></div>
+      <div class='summary'>
+        <span><b>{ta}</b> {p_a*100:.1f}% ({prob_to_american(p_a)})</span>
+        <span><b>{tb}</b> {p_b*100:.1f}% ({prob_to_american(p_b)})</span>
+      </div>
+      <div class='summary'>
+        <span>Proj {ta} {g_a:.2f} – {tb} {g_b:.2f}</span>
+        <span>Total {sim['proj_tot']:.2f} · O5.5 {sim['o55']*100:.0f}%</span>
+      </div>
+      <div class='tbl-wrap'><table class='tbl'>
+        <tr><th>{ta}{rec_a}</th><th></th><th style='text-align:right'>{tb}{rec_b}</th></tr>
+        {rows}
+        <tr><td>{ga_lbl}</td><td>Goalie</td><td style='text-align:right'>{gb_lbl}</td></tr>
+      </table></div>
+    </div>
+    {series_html}
+    """
+
+
+with tab_power:
+    try:
+        _end = min(slate_date, est_now.date()) - datetime.timedelta(days=1)
+        finals_pw = load_season_games(SEASON_START.isoformat(), _end.isoformat())[0] if _end >= SEASON_START else []
+    except Exception:  # noqa: BLE001
+        finals_pw = []
+    form = team_form(finals_pw)
+    neutral = Model(teams_df, goalies_df, skaters_df, set())   # no B2B: these are season-long ratings
+    ranks = power_rankings(neutral, form)
+    by_team = {r["team"]: r for r in ranks}
+
+    st_html("<div class='section'>⚔️ Head to head</div>")
+    team_list = [r["team"] for r in ranks]
+    alpha = sorted(team_list)
+    first = games[0] if games else None
+    da = first["away"] if first and first["away"] in by_team else alpha[0]
+    db = first["home"] if first and first["home"] in by_team else alpha[1]
+    c1, c2 = st.columns(2)
+    t_a = c1.selectbox("Team A", alpha, index=alpha.index(da), key="h2h_a")
+    t_b = c2.selectbox("Team B", alpha, index=alpha.index(db), key="h2h_b")
+    venue = st.radio("Home ice", [f"{t_b} home", f"{t_a} home"], horizontal=True, key="h2h_venue")
+    if t_a == t_b:
+        st.info("Pick two different teams.")
+    else:
+        away, home = (t_a, t_b) if venue.startswith(t_b) else (t_b, t_a)
+        try:
+            ra, rb = by_team[t_a], by_team[t_b]
+            sim = neutral.simulate_game(away, home, by_team[away]["goalie"], by_team[home]["goalie"])
+            st_html(h2h_html(ra, rb, sim, away, home, form))
+        except Exception as exc:  # noqa: BLE001
+            st.error(f"Could not compare {t_a} and {t_b}: {exc}")
+
+    st.divider()
+    st_html("<div class='section'>🏆 Power rankings</div>")
+    pv = st.radio("Show", ["Ranking", "Underlying metrics"], horizontal=True, key="power_view")
+    st_html(power_table_html(ranks, pv))
+    st.caption(
+        f"Power = projected goal differential per game at neutral ice vs a league-average team, built from the "
+        f"game model (score/venue-adjusted 5v5 xG, PP and PK xG over projected penalty minutes, the #1 goalie's "
+        f"regressed GSAx, other goals), with {FORM_WEIGHT:.0%} from actual goal differential over the last "
+        f"{FORM_GAMES} games. Win% vs avg includes OT. 🔥/🧊 = last {FORM_GAMES} running 0.6+ goals/game above or "
+        "below the model. Metrics are per game. Head to head uses the game model alone (no form), the same "
+        "sims as the Slate tab, minus B2B.")
+
 
 def project_game(g):
     """Goalies and skater projections for one game, using the best available lineup."""
