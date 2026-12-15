@@ -97,6 +97,17 @@ def pmf_over_under(pmf, line):
     return over, max(1.0 - over - push, 0.0), push
 
 
+def win_prob(lam_for, lam_against, ot_share=0.5, max_goals=15):
+    """Chance to win (OT/SO included) for two independent Poisson goal counts; ties split by ot_share."""
+    k = np.arange(max_goals + 1)
+    logf = np.array([math.lgamma(i + 1) for i in k])
+    pf = np.exp(k * math.log(lam_for) - lam_for - logf)
+    pa = np.exp(k * math.log(lam_against) - lam_against - logf)
+    joint = np.outer(pf, pa)
+    win, tie = float(np.tril(joint, -1).sum()), float(np.trace(joint))
+    return win + tie * ot_share
+
+
 class Model:
     def __init__(self, teams_df, goalies_df, skaters_df, b2b_teams, params=None, n_sims=N_SIMS):
         self.p = {**DEFAULT_PARAMS, **(params or {})}
@@ -217,6 +228,31 @@ class Model:
             "p1_pmf": np.bincount(t1, minlength=3) / len(t1),
             "p1_a_win": (a1 > h1).mean(), "p1_h_win": (h1 > a1).mean(), "p1_tie": (a1 == h1).mean(),
             "f10": (f10 > 0).mean(),
+        }
+
+    # -- Power rating -------------------------------------------------------
+    def team_rating(self, abbr, goalie=None):
+        """Per-game goals for / against at neutral ice vs a league-average opponent, from the same pieces as
+        simulate_game: 5v5 xG (score/venue adjusted), PP and PK xG over projected penalty minutes, the
+        regressed #1 goalie, and the average of the 'other goals' terms. No B2B, no home ice."""
+        P = self.p
+        t = self.get_team(abbr)
+        g = goalie or self.get_goalie(abbr)
+        pp_m = float(np.clip(5.2 + (t["drawn60"] - 3.3) * 0.65, 2.5, 9.5))
+        pk_m = float(np.clip(5.2 + (t["taken60"] - 3.3) * 0.65, 2.5, 9.5))
+        ev_m = max(60.0 - pp_m - pk_m, 42.0)
+        other = (P["other_a"] + P["other_h"]) / 2.0
+        ev_gf, ev_ga = t["xgf60"] * ev_m / 60.0, t["xga60"] * ev_m / 60.0
+        pp_gf, pk_ga = t["pp_xgf60"] * pp_m / 60.0, t["pk_xga60"] * pk_m / 60.0
+        gf = max(ev_gf + pp_gf + other, P["lam_floor"])
+        ga = max(ev_ga + pk_ga - g["adj60"] + other, P["lam_floor"])
+        return {
+            "team": abbr, "gf": gf, "ga": ga, "gd": gf - ga,
+            "ev_gf": ev_gf, "ev_ga": ev_ga, "pp_gf": pp_gf, "pk_ga": pk_ga, "gsax_g": g["adj60"],
+            "pp_m": pp_m, "pk_m": pk_m, "goalie": g,
+            "cf_pct": t["cf60"] / max(t["cf60"] + t["ca60"], 0.1) * 100,
+            "xgf_pct": t["xgf60"] / max(t["xgf60"] + t["xga60"], 0.01) * 100,
+            "hdcf_pct": t["hdcf_pct"],
         }
 
     # -- Player props -------------------------------------------------------

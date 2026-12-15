@@ -120,6 +120,7 @@ def test_app_runs_and_logs_clv(fake_world):
     assert not at.exception, [e.value for e in at.exception]
     text = " ".join(m.value for m in at.markdown)
     assert "Closing line value" in text
+    assert "Power rankings" in text and "Head to head" in text and "DAL @ STL" in text
     # tonight: candidates saved with the top pick
     assert f"picks/candidates/{today}.csv" in store
     cands = store[f"picks/candidates/{today}.csv"]
