@@ -1555,8 +1555,10 @@ with tab_power:
     st.caption(
         f"Power = projected goal differential per game at neutral ice vs a league-average team, built from the "
         f"game model (score/venue-adjusted 5v5 xG, PP and PK xG over projected penalty minutes, the #1 goalie's "
-        f"regressed GSAx, other goals), with {FORM_WEIGHT:.0%} from actual goal differential over the last "
-        f"{FORM_GAMES} games. Win% vs avg includes OT. 🔥/🧊 = last {FORM_GAMES} running 0.6+ goals/game above or "
+        f"regressed GSAx, other goals)"
+        + (f", with {FORM_WEIGHT:.0%} from actual goal differential over the last {FORM_GAMES} games" if FORM_WEIGHT else
+           f". Last {FORM_GAMES} is shown for context but not counted: this season it didn't help predict results")
+        + f". Win% vs avg includes OT. 🔥/🧊 = last {FORM_GAMES} running 0.6+ goals/game above or "
         "below the model. Metrics are per game. Head to head uses the game model alone (no form), the same "
         "sims as the Slate tab, minus B2B.")
 

@@ -49,13 +49,15 @@ def test_team_form_records_and_last10():
 
 
 def test_power_rankings_cover_every_team_and_blend_form():
-    from power import FORM_WEIGHT, power_rankings, team_form
+    from power import power_rankings, team_form
     m = Model(F.teams_df(), F.goalies_df(), F.skaters_df(), set())
     plain = {r["team"]: r for r in power_rankings(m, {})}
     assert len(plain) == len(F.TEAMS) and "TBL" in plain  # MoneyPuck T.B shows as TBL
     assert [r["rank"] for r in sorted(plain.values(), key=lambda r: r["rank"])] == list(range(1, len(F.TEAMS) + 1))
     finals = [_g(i, f"2026-10-{10 + i}", "TOR", "BOS", 6, 1) for i in range(10)]
-    hot = {r["team"]: r for r in power_rankings(m, team_form(finals))}
-    exp = (1 - FORM_WEIGHT) * plain["TOR"]["gd"] + FORM_WEIGHT * 5.0
+    default = {r["team"]: r for r in power_rankings(m, team_form(finals))}
+    assert np.isclose(default["TOR"]["power"], plain["TOR"]["power"])  # default: form shown, not in the rating
+    hot = {r["team"]: r for r in power_rankings(m, team_form(finals), form_weight=0.25)}
+    exp = 0.75 * plain["TOR"]["gd"] + 0.25 * 5.0
     assert np.isclose(hot["TOR"]["power"], exp)
     assert hot["TOR"]["win_avg"] > plain["TOR"]["win_avg"] and hot["BOS"]["power"] < plain["BOS"]["power"]

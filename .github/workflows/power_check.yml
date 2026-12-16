@@ -32,7 +32,7 @@ jobs:
       - name: Run
         env:
           TZ: America/New_York
-        run: python -m backtests.power_check ${{ github.event.inputs.date && format('--date {0}', github.event.inputs.date) || '--date 2026-12-15' }}
+        run: python -m backtests.power_check ${{ github.event.inputs.date && format('--date {0}', github.event.inputs.date) || '' }}
       - name: Commit results (not on main)
         if: github.ref != 'refs/heads/main'
         run: |
