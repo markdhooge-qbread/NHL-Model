@@ -22,7 +22,7 @@ from power import power_rankings, team_form  # noqa: E402
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results", "power_check")
 
 
-def night(tg, gg, finals_df, date_str, n_sims):
+def night(tg, gg, finals_df, date_str, n_sims, played=None):
     teams = asof.teams_asof(tg, date_str)
     if teams.empty:
         return [], []
@@ -31,6 +31,9 @@ def night(tg, gg, finals_df, date_str, n_sims):
     prior = finals_df[finals_df["date"] < date_str].to_dict("records")
     ranks = power_rankings(m, team_form(prior))
     by = {r["team"]: r for r in ranks}
+    prev = (datetime.date.fromisoformat(date_str) - datetime.timedelta(days=1)).isoformat()
+    b2b = (played or {}).get(prev, set())
+    mb = Model(teams, goalies, asof.empty_skaters(), b2b, n_sims=n_sims)
     rows = []
     for g in finals_df[finals_df["date"] == date_str].itertuples():
         a, h = g.away, g.home
@@ -40,6 +43,11 @@ def night(tg, gg, finals_df, date_str, n_sims):
             sim = m.simulate_game(a, h, by[a]["goalie"], by[h]["goalie"], seed=int(g.id) % 100000)
         except (ValueError, IndexError, KeyError, ZeroDivisionError):
             continue
+        try:
+            full = mb.simulate_game(a, h, mb.get_goalie(a), mb.get_goalie(h), seed=int(g.id) % 100000)
+        except (ValueError, IndexError, KeyError, ZeroDivisionError):
+            full = sim
+        fa, fh = by[a]["form"] or {}, by[h]["form"] or {}
         winner = a if g.a_goals > g.h_goals else h
         fav_rank = a if by[a]["rank"] < by[h]["rank"] else h
         fav_h2h = a if sim["a_win"] >= sim["h_win"] else h
@@ -49,6 +57,11 @@ def night(tg, gg, finals_df, date_str, n_sims):
                      "winner": winner, "rank_ok": fav_rank == winner, "h2h_ok": fav_h2h == winner,
                      "fav_p": max(sim["a_win"], sim["h_win"]),
                      "p_winner": sim["a_win"] if winner == a else sim["h_win"],
+                     "a_gd": by[a]["gd"], "h_gd": by[h]["gd"], "a_l10": fa.get("l10_gd", 0.0), "h_l10": fh.get("l10_gd", 0.0),
+                     "a_l10n": fa.get("l10_n", 0), "h_l10n": fh.get("l10_n", 0), "a_gp": fa.get("gp", 0), "h_gp": fh.get("gp", 0),
+                     "a_pts": fa.get("pts", 0), "h_pts": fh.get("pts", 0),
+                     "a_b2b": a in b2b, "h_b2b": h in b2b, "full_a_win": full["a_win"], "full_h_win": full["h_win"],
+                     "a_goals": g.a_goals, "h_goals": g.h_goals, "last": g.last,
                      "rank_gap": abs(by[a]["rank"] - by[h]["rank"])})
     return rows, ranks
 
@@ -65,11 +78,12 @@ def main(argv=None):
     gg = data.goalie_games([a.season], refresh=True)
     print(f"{len(finals)} finals through {a.date}; MoneyPuck last team game {tg['gameDate'].max()}", flush=True)
 
-    rows, ranks = night(tg, gg, finals, a.date, a.n_sims)
+    played = finals.groupby("date").apply(lambda d: set(d["away"]) | set(d["home"])).to_dict()
+    rows, ranks = night(tg, gg, finals, a.date, a.n_sims, played)
     season = []
     for d in sorted(finals["date"].unique()):
         if d >= "2026-10-20" and d <= a.date:  # skip the first ~2 weeks (tiny samples)
-            season += night(tg, gg, finals, d, 2000)[0]
+            season += night(tg, gg, finals, d, 2000, played)[0]
 
     L = [f"# Power rankings vs results, {a.date}", "",
          f"Rankings rebuilt as of the morning of {a.date} (MoneyPuck game-by-game before that date, last-10 form from NHL finals). "
@@ -106,6 +120,8 @@ def main(argv=None):
         L.append(f"| {r['rank']} | {r['team']} | {r['power']:+.2f} | {r['gd']:+.2f} | "
                  f"{(f['l10_gd'] if f else 0):+.1f} |")
     os.makedirs(OUT, exist_ok=True)
+    import pandas as pd
+    pd.DataFrame(season).to_csv(os.path.join(OUT, "season_games.csv"), index=False)
     with open(os.path.join(OUT, "README.md"), "w") as fh:
         fh.write("\n".join(L) + "\n")
     print("\n".join(L))
