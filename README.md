@@ -29,6 +29,7 @@ Each pick is compared with the DraftKings price: line, odds, implied % and edge.
 
 - **Lines file:** add `lines/YYYY-MM-DD.csv`. The columns are explained in `lines/README.md`, and `lines/TEMPLATE.csv` has an example of each market.
 - **The Odds API (optional):** add `ODDS_API_KEY = "..."` in the app's Streamlit Cloud settings under **Secrets**, and DraftKings lines load automatically.
+- **Saved automatically:** a GitHub Action (`.github/workflows/snapshot.yml`, Actions tab › Save lines and picks) opens the site headless every 30 minutes from 10 AM ET and every 15 minutes from 5 PM ET to midnight. Each run saves the free-feed lines (`lines/auto/DATE.csv`), tonight's top pick and Best bets candidates, and the CLV log to the `picks-data` branch, just like a visit would, so nights are saved even when nobody opens the site. The last run before a game's puck drop leaves its closing line.
 - **Manual:** type a line and odds in **Bets › Edit lines & odds**. These edits last only for your browser session.
 
 ## Backtest and CLV
