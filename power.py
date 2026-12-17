@@ -4,7 +4,8 @@ Pure Python (no Streamlit) so tests can run it. app.py renders the Power tab fro
 """
 from model_core import MP_MAP, win_prob
 
-FORM_WEIGHT = 0.25   # share of the power rating that comes from actual goal differential over the last FORM_GAMES
+FORM_WEIGHT = 0.0    # share of the power rating from actual goal diff over the last FORM_GAMES. Was 0.25 (PR 22);
+                     # Dec 16 season check (406 games): every bit of last-10 weight made picks and log loss worse.
 FORM_GAMES = 10
 MP_TO_NHL = {v: k for k, v in MP_MAP.items()}
 
@@ -35,7 +36,7 @@ def fmt_rec(r):
     return f"{r[0]}-{r[1]}-{r[2]}"
 
 
-def power_rankings(m, form):
+def power_rankings(m, form, form_weight=FORM_WEIGHT):
     """Every MoneyPuck team rated per game at neutral ice vs an average opponent, blended with recent form."""
     rows = []
     for mp_abbr in sorted(m.teams_df["team"].unique()):
@@ -47,7 +48,7 @@ def power_rankings(m, form):
         f = form.get(abbr)
         model_gd = r["gd"]
         if f and f["l10_n"]:
-            w = FORM_WEIGHT * f["l10_n"] / FORM_GAMES
+            w = form_weight * f["l10_n"] / FORM_GAMES
             power = (1 - w) * model_gd + w * f["l10_gd"]
         else:
             power = model_gd

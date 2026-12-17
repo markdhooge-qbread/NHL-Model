@@ -1,0 +1,42 @@
+name: Power check
+# How the Power tab's rankings did on one night. Actions > Power check > Run workflow (date blank = yesterday).
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Game date, YYYY-MM-DD (blank = yesterday ET)"
+        required: false
+        default: ""
+  push:
+    branches: ["claude/**"]
+    paths: ["backtests/power_check.py", ".github/workflows/power_check.yml"]
+permissions:
+  contents: write
+jobs:
+  power:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy pandas requests
+      - uses: actions/cache/restore@v4
+        with:
+          path: backtests/.cache
+          key: power-data-${{ github.run_id }}
+          restore-keys: |
+            accuracy-data-
+            backtest-data-
+      - name: Run
+        env:
+          TZ: America/New_York
+        run: python -m backtests.power_check ${{ github.event.inputs.date && format('--date {0}', github.event.inputs.date) || '' }}
+      - name: Commit results (not on main)
+        if: github.ref != 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add backtests/results/power_check
+          git diff --cached --quiet || (git commit -m "Power check results" && git pull --rebase origin "${GITHUB_REF_NAME}" && git push)
