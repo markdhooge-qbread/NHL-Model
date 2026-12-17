@@ -129,7 +129,6 @@ CGY@TBL,Pts,Matt Coronato,0.5,-105,-130,DK
 CGY@TBL,Pts,Matvei Gridin,0.5,+110,-150,DK
 CGY@TBL,Pts,Mikael Backlund,0.5,+155,-215,DK
 CGY@TBL,Pts,Morgan Frost,0.5,-105,-130,DK
-CGY@TBL,Pts,Nikita Kucherov,1.5,+100,-135,DK
 CGY@TBL,Pts,Sam O'Reilly,0.5,+125,-170,DK
 CGY@TBL,Pts,Simon Nemec,0.5,+200,-280,DK
 CGY@TBL,Pts,Victor Hedman,0.5,+140,-190,DK
@@ -148,37 +147,36 @@ CGY@TBL,SOG,Matt Coronato,1.5,-190,+140,DK
 CGY@TBL,SOG,Matvei Gridin,1.5,-140,+100,DK
 CGY@TBL,SOG,Mikael Backlund,1.5,-185,+135,DK
 CGY@TBL,SOG,Morgan Frost,1.5,+100,-135,DK
-CGY@TBL,SOG,Nikita Kucherov,3.5,+115,-155,DK
 CGY@TBL,SOG,Simon Nemec,1.5,+145,-200,DK
 CGY@TBL,SOG,Yegor Sharangovich,1.5,+110,-145,DK
 CGY@TBL,SOG,Zayne Parekh,1.5,-115,-120,DK
 CGY@TBL,TOTAL,,6.5,-102,-118,ESPN
 DAL@EDM,Goal,Alex Formenton,0.5,+750,,DK
-DAL@EDM,Goal,Arttu Hyry,0.5,+550,,DK
+DAL@EDM,Goal,Arttu Hyry,0.5,+500,,DK
 DAL@EDM,Goal,Colin Blackwell,0.5,+950,,DK
 DAL@EDM,Goal,Colton Dach,0.5,+550,,DK
 DAL@EDM,Goal,Connor McDavid,0.5,+130,,DK
-DAL@EDM,Goal,Connor Murphy,0.5,+1700,,DK
+DAL@EDM,Goal,Connor Murphy,0.5,+1600,,DK
 DAL@EDM,Goal,Esa Lindell,0.5,+1500,,DK
-DAL@EDM,Goal,Evan Bouchard,0.5,+360,,DK
-DAL@EDM,Goal,Jake Walman,0.5,+1600,,DK
+DAL@EDM,Goal,Evan Bouchard,0.5,+350,,DK
+DAL@EDM,Goal,Jake Walman,0.5,+1700,,DK
 DAL@EDM,Goal,Jamie Benn,0.5,+450,,DK
 DAL@EDM,Goal,Jason Dickinson,0.5,+850,,DK
-DAL@EDM,Goal,Jason Robertson,0.5,+145,,DK
+DAL@EDM,Goal,Jason Robertson,0.5,+140,,DK
 DAL@EDM,Goal,Joel Kiviranta,0.5,+900,,DK
-DAL@EDM,Goal,Justin Hryckowian,0.5,+600,,DK
+DAL@EDM,Goal,Justin Hryckowian,0.5,+650,,DK
 DAL@EDM,Goal,Kasperi Kapanen,0.5,+425,,DK
 DAL@EDM,Goal,Kyle Burroughs,0.5,+2200,,DK
 DAL@EDM,Goal,Kyle Capobianco,0.5,+2000,,DK
-DAL@EDM,Goal,Leon Draisaitl,0.5,+105,,DK
+DAL@EDM,Goal,Leon Draisaitl,0.5,+110,,DK
 DAL@EDM,Goal,Mathieu Joseph,0.5,+850,,DK
-DAL@EDM,Goal,Matt Savoie,0.5,+700,,DK
+DAL@EDM,Goal,Matt Savoie,0.5,+750,,DK
 DAL@EDM,Goal,Mattias Ekholm,0.5,+1100,,DK
-DAL@EDM,Goal,Max Jones,0.5,+1400,,DK
-DAL@EDM,Goal,Mikko Rantanen,0.5,+185,,DK
+DAL@EDM,Goal,Max Jones,0.5,+1500,,DK
+DAL@EDM,Goal,Mikko Rantanen,0.5,+190,,DK
 DAL@EDM,Goal,Miro Heiskanen,0.5,+475,,DK
 DAL@EDM,Goal,Nils Lundkvist,0.5,+1800,,DK
-DAL@EDM,Goal,Oskar Back,0.5,+1100,,DK
+DAL@EDM,Goal,Oskar Back,0.5,+1000,,DK
 DAL@EDM,Goal,Owen Michaels,0.5,+1000,,DK
 DAL@EDM,Goal,Roope Hintz,0.5,+235,,DK
 DAL@EDM,Goal,Ryan Nugent-Hopkins,0.5,+340,,DK
@@ -187,7 +185,7 @@ DAL@EDM,Goal,Sam Steel,0.5,+750,,DK
 DAL@EDM,Goal,Shakir Mukhamadullin,0.5,+1800,,DK
 DAL@EDM,Goal,Thomas Harley,0.5,+850,,DK
 DAL@EDM,Goal,Tyler Seguin,0.5,+425,,DK
-DAL@EDM,Goal,Vasily Podkolzin,0.5,+235,,DK
+DAL@EDM,Goal,Vasily Podkolzin,0.5,+240,,DK
 DAL@EDM,Goal,Wyatt Johnston,0.5,+155,,DK
 DAL@EDM,ML,DAL,,-102,,ESPN
 DAL@EDM,ML,EDM,,-118,,ESPN
@@ -212,7 +210,7 @@ DAL@EDM,SOG,Colton Dach,1.5,+125,-170,DK
 DAL@EDM,SOG,Connor McDavid,2.5,-140,+105,DK
 DAL@EDM,SOG,Evan Bouchard,2.5,+110,-150,DK
 DAL@EDM,SOG,Jason Robertson,2.5,-135,+100,DK
-DAL@EDM,SOG,Leon Draisaitl,2.5,-165,+125,DK
+DAL@EDM,SOG,Leon Draisaitl,2.5,-160,+120,DK
 DAL@EDM,SOG,Mattias Ekholm,1.5,+110,-150,DK
 DAL@EDM,SOG,Mikko Rantanen,1.5,-165,+125,DK
 DAL@EDM,SOG,Miro Heiskanen,1.5,-125,-110,DK
@@ -258,10 +256,10 @@ DET@WSH,Goal,Tom Wilson,0.5,+320,,DK
 DET@WSH,Goal,Viktor Arvidsson,0.5,+230,,DK
 DET@WSH,Goal,Vincent Desharnais,0.5,+2000,,DK
 DET@WSH,Goal,William Wallinder,0.5,+1800,,DK
-DET@WSH,ML,DET,,+145,,ESPN
-DET@WSH,ML,WSH,,-175,,ESPN
-DET@WSH,PL,DET,1.5,-175,,ESPN
-DET@WSH,PL,WSH,-1.5,+145,,ESPN
+DET@WSH,ML,DET,,+150,,ESPN
+DET@WSH,ML,WSH,,-180,,ESPN
+DET@WSH,PL,DET,1.5,-166,,ESPN
+DET@WSH,PL,WSH,-1.5,+140,,ESPN
 DET@WSH,Pts,Albert Johansson,0.5,+400,-650,DK
 DET@WSH,Pts,Alex DeBrincat,0.5,-150,+110,DK
 DET@WSH,Pts,Alex Ovechkin,0.5,+160,-220,DK
@@ -303,7 +301,7 @@ DET@WSH,SOG,Pierre-Luc Dubois,1.5,-115,-115,DK
 DET@WSH,SOG,Ryan Leonard,2.5,+110,-145,DK
 DET@WSH,SOG,Tom Wilson,1.5,-140,+100,DK
 DET@WSH,SOG,Viktor Arvidsson,2.5,+120,-165,DK
-DET@WSH,TOTAL,,5.5,-125,+105,ESPN
+DET@WSH,TOTAL,,6.5,+105,-125,ESPN
 LAK@PIT,Goal,Adrian Kempe,0.5,+160,,DK
 LAK@PIT,Goal,Alex Laferriere,0.5,+225,,DK
 LAK@PIT,Goal,Alex Turcotte,0.5,+700,,DK
