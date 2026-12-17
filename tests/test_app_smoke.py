@@ -132,3 +132,17 @@ def test_app_runs_and_logs_clv(fake_world):
     # a second visit doesn't append the same day again
     at.run()
     assert len(store["picks/clv_log.csv"].splitlines()) == 2
+
+
+def test_scheduled_visit_saves_lines_and_pick(fake_world):
+    """snapshot_site.py (the scheduled GitHub Action) saves what a site visit saves and reports it."""
+    import snapshot_site
+
+    store, today, yday = fake_world
+    at = snapshot_site.visit("test", timeout=180)
+    assert not at.exception, [e.value for e in at.exception]
+    assert f"picks/candidates/{today}.csv" in store
+    assert today in store["picks/top_picks.csv"]
+    text = snapshot_site.report(at, "test", "markdhooge-qbread/NHL-Model", today)
+    assert f"lines/auto/{today}.csv: 2 games" in text
+    assert "Top pick: none" not in text and "candidates" in text
