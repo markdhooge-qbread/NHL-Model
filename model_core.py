@@ -59,6 +59,21 @@ def line_probs(lam, line):
     return 1.0 - under, under, 0.0
 
 
+# Prop pick guards (Dec 18 2026). Jonathan Huberdeau had 1 game and 0 points in MoneyPuck's data, so his
+# projected points were ~0 and the model gave U 0.5 Pts a 100% chance; that made him the Dec 17 top pick.
+PROP_MIN_GP = 5        # a skater needs this many games this season before his props can be a value pick
+PROP_P_CAP = 0.92      # no player prop side is rated above this chance
+
+
+def prop_pick_probs(lam, line, gp):
+    """Over / under / push for a value pick on a player prop, or None when the sample is too small.
+    Each side is capped at PROP_P_CAP so a near-zero projection can't produce a near-certain side."""
+    if gp is None or gp != gp or int(gp) < PROP_MIN_GP:
+        return None
+    over, under, push = line_probs(lam, line)
+    return min(over, PROP_P_CAP), min(under, PROP_P_CAP), push
+
+
 def american_to_prob(odds):
     if odds is None or odds == 0 or -100 < odds < 100:
         return None
