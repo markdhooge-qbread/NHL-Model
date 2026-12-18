@@ -1,0 +1,23 @@
+name: Points check (temporary)
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["backtests/tmp/**", ".github/workflows/tmp_points.yml"]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  points:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install numpy pandas
+      - uses: actions/download-artifact@v4
+        with:
+          name: accuracy-results
+          run-id: 50388097687
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: acc
+      - run: python backtests/tmp/points.py acc/players.csv backtests/tmp/cands backtests/tmp/graded.csv
