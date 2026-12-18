@@ -20,13 +20,14 @@ def shrunk_naive(n):
 
 
 V = {"current": P["proj_pts"]}
-for k in (1.05, 1.10, 1.15):
+for k in (1.05, 1.1, 1.15):
     V[f"scale x{k}"] = P["proj_pts"] * k
-for n in (5, 10, 20):
+for n in (2, 3, 5, 10):
     V[f"shrink proj to pos avg, {n} g"] = (P["proj_pts"] * gp + P["pm"] * n) / (gp + n)
 for w in (0.25, 0.5):
     V[f"blend {int(w*100)}% own pts/g (shrunk 10 g)"] = (1 - w) * P["proj_pts"] + w * shrunk_naive(10)
 V["own pts/g only (shrunk 10 g)"] = shrunk_naive(10)
+V["shrink 5 g + blend 50% own"] = 0.5 * ((P["proj_pts"] * gp + P["pm"] * 5) / (gp + 5)) + 0.5 * shrunk_naive(10)
 V["blend 50% + shrink 10 g"] = 0.5 * ((P["proj_pts"] * gp + P["pm"] * 10) / (gp + 10)) + 0.5 * shrunk_naive(10)
 
 
@@ -64,9 +65,10 @@ print(f"actual pts/g {P.pts.mean():.3f}, proj {P.proj_pts.mean():.3f}; 1+ pt rat
 rows = []
 for k, p in probs.items():
     t = ~m
+    g5 = t & (P["gp"] >= 5)
     under_conf = t & (p <= 0.25)  # model says Under 0.5 at 75%+
     rows.append({"variant": k, "logloss all": ll(p, P.hit), "logloss Dec1+": ll(p[t], P.hit[t]),
-                 "brier Dec1+": float(((p[t] - P.hit[t]) ** 2).mean()),
+                 "brier Dec1+": float(((p[t] - P.hit[t]) ** 2).mean()), "logloss Dec1+ gp5+": ll(p[g5], P.hit[g5]),
                  "U0.5 >=75% n (Dec1+)": int(under_conf.sum()),
                  "U model": float(1 - p[under_conf].mean()) if under_conf.any() else np.nan,
                  "U actual": float(1 - P.hit[under_conf].mean()) if under_conf.any() else np.nan})
@@ -76,8 +78,9 @@ print(R.round(4).to_string(index=False))
 print("logit b:", b, "b2:", b2)
 
 # calibration buckets for current vs best
+print("gp of rows with proj_pts<0.1:", P[P.proj_pts < 0.1].gp.describe().round(1).to_dict())
 edges = [0, .1, .2, .3, .4, .5, .6, .7, 1.01]
-for k in ("current", "blend 50% + shrink 10 g", "recalibrated (logit, fit pre-Dec 1)"):
+for k in ("current", "shrink proj to pos avg, 5 g", "shrink 5 g + blend 50% own"):
     p = probs[k]
     c = pd.cut(p, edges)
     print(k)
@@ -109,8 +112,8 @@ def payout(o):
 
 out = []
 lamrow = {r.key: P.index[P.key == r.key][0] for r in C.itertuples()}
-for k in ["current", "scale x1.10", "shrink proj to pos avg, 10 g", "blend 50% own pts/g (shrunk 10 g)",
-          "blend 50% + shrink 10 g", "own pts/g only (shrunk 10 g)"]:
+for k in ["current", "scale x1.1", "shrink proj to pos avg, 3 g", "shrink proj to pos avg, 5 g",
+          "blend 50% own pts/g (shrunk 10 g)", "shrink 5 g + blend 50% own", "own pts/g only (shrunk 10 g)"]:
     lam = V[k]
     for thr in (0, 5, 10):
         n = w = und = 0
