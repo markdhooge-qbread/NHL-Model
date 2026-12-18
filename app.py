@@ -25,6 +25,7 @@ from power import FORM_GAMES, FORM_WEIGHT, fmt_rec, power_rankings, team_form
 import odds_feeds
 from model_core import (  # model math lives in model_core.py so the backtest runs the same code
     B2B_DEF, B2B_OFF, GAMMA_SHAPE, N_SIMS, Model, american_to_prob, implied_3way, implied_no_vig, line_probs,
+    prop_pick_probs,
     pmf_over_under, prob_to_american, win_prob,
 )
 
@@ -1895,9 +1896,10 @@ def build_bets(scores, bet_overrides, dk):
                         now = g["time"] if in_lineup else "Not in lineup"
                     else:
                         now = f"{cur} {mkt} · {clock_txt}" + (f" · pace {pace:.1f}" if not final else "")
-                    if dk_p and dk_p.get("line") is not None:
+                    vp = prop_pick_probs(float(r[key]), dk_p["line"], r["gp"]) if dk_p and dk_p.get("line") is not None else None
+                    if vp:
                         dl = dk_p["line"]
-                        vo, vu, _ = line_probs(float(r[key]), dl)
+                        vo, vu, _ = vp
                         who = f"{r['name']} ({team})"
                         if mkt == "Goal":
                             cands = [(f"{who} anytime goal", "Over", vo, dk_p.get("over"), dk_p.get("under"))]
@@ -2458,7 +2460,10 @@ def grade_best_bets(season, date_str, today_str):
                     if not dk_p or dk_p.get("line") is None:
                         continue
                     dl = dk_p["line"]
-                    vo, vu, _ = line_probs(float(r[key]), dl)
+                    vp = prop_pick_probs(float(r[key]), dl, r["gp"])
+                    if not vp:
+                        continue
+                    vo, vu, _ = vp
                     who = f"{r['name']} ({team})"
                     if mkt == "Goal":
                         cands = [(f"{who} anytime goal", "Over", vo, dk_p.get("over"), dk_p.get("under"))]

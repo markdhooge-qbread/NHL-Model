@@ -29,6 +29,8 @@ DEFAULT_PARAMS = {
     "backup_drag": -0.10,     # ... then take this extra drag
     "p1_share": 0.30,         # share of regulation goals scored in the 1st period
     "f10_share": 0.48,        # share of 1st-period goals scored in its first 10 minutes
+    "pts_prior_games": 5.0,   # projected points regress toward the league F / D points per game as if the player
+                              # had this many extra average games (Dec 18 2026: low projections were overconfident)
 }
 GAMMA_SHAPE = DEFAULT_PARAMS["gamma_shape"]
 B2B_OFF = DEFAULT_PARAMS["b2b_off"]
@@ -57,6 +59,21 @@ def line_probs(lam, line):
         return 1.0 - under - push, under, push
     under = poisson_cdf(math.floor(line), lam)
     return 1.0 - under, under, 0.0
+
+
+# Prop pick guards (Dec 18 2026). Jonathan Huberdeau had 1 game and 0 points in MoneyPuck's data, so his
+# projected points were ~0 and the model gave U 0.5 Pts a 100% chance; that made him the Dec 17 top pick.
+PROP_MIN_GP = 5        # a skater needs this many games this season before his props can be a value pick
+PROP_P_CAP = 0.92      # no player prop side is rated above this chance
+
+
+def prop_pick_probs(lam, line, gp):
+    """Over / under / push for a value pick on a player prop, or None when the sample is too small.
+    Each side is capped at PROP_P_CAP so a near-zero projection can't produce a near-certain side."""
+    if gp is None or gp != gp or int(gp) < PROP_MIN_GP:
+        return None
+    over, under, push = line_probs(lam, line)
+    return min(over, PROP_P_CAP), min(under, PROP_P_CAP), push
 
 
 def american_to_prob(odds):
@@ -256,6 +273,26 @@ class Model:
         }
 
     # -- Player props -------------------------------------------------------
+    def position_points_pg(self):
+        """League points per game for forwards and defensemen, from the skater table's 'all' rows."""
+        if getattr(self, "_pos_pts", None) is not None:
+            return self._pos_pts
+        sk = self.skaters_df
+        a = sk[sk["situation"] == "all"]
+        out = {"F": None, "D": None}
+        if "I_F_points" in a:
+            pts = a["I_F_points"]
+        elif "I_F_goals" in a:
+            pts = a["I_F_goals"] + a["I_F_primaryAssists"] + a["I_F_secondaryAssists"]
+        else:
+            pts = None
+        if pts is not None:
+            for key, mask in (("D", a["position"] == "D"), ("F", a["position"] != "D")):
+                g = a.loc[mask, "games_played"].sum()
+                out[key] = float(pts[mask].sum() / g) if g > 0 else None
+        self._pos_pts = out
+        return out
+
     def project_skaters(self, team_abbr, opp_abbr, is_home, opp_gsax60, apply_b2b=True, player_ids=None):
         opp = self.get_team(opp_abbr)
         is_b2b = apply_b2b and team_abbr in self.b2b
@@ -279,6 +316,9 @@ class Model:
         s_5v5 = pool[pool["situation"] == "5on5"].set_index("playerId")
         s_pp = pool[pool["situation"] == "5on4"].set_index("playerId")
 
+        pos_pts = self.position_points_pg()
+        prior_g = P["pts_prior_games"]
+
         rows = []
         for _, p in s_all.iterrows():
             pid, gp = p["playerId"], max(int(p["games_played"]), 1)
@@ -295,6 +335,9 @@ class Model:
             xg = ((ixg_5v5 * (ev_pg / 60.0) * xg_mult) + (ixg_pp * (pp_pg / 60.0) * pp_mult)) * goalie_mult
             ast = ((p["I_F_primaryAssists"] + p["I_F_secondaryAssists"]) / all_hrs) * (toi_pg / 60.0) * xg_mult
             pts = xg + ast
+            prior = pos_pts["D" if p["position"] == "D" else "F"]
+            if prior is not None and prior_g > 0:
+                pts = (pts * gp + prior * prior_g) / (gp + prior_g)
             rows.append({
                 "playerId": pid, "name": p["name"], "pos": p["position"], "gp": gp,
                 "toi": toi_pg, "pp": pp_pg, "sog": sog, "xg": xg,
