@@ -29,6 +29,8 @@ DEFAULT_PARAMS = {
     "backup_drag": -0.10,     # ... then take this extra drag
     "p1_share": 0.30,         # share of regulation goals scored in the 1st period
     "f10_share": 0.48,        # share of 1st-period goals scored in its first 10 minutes
+    "pts_prior_games": 5.0,   # projected points regress toward the league F / D points per game as if the player
+                              # had this many extra average games (Dec 18 2026: low projections were overconfident)
 }
 GAMMA_SHAPE = DEFAULT_PARAMS["gamma_shape"]
 B2B_OFF = DEFAULT_PARAMS["b2b_off"]
@@ -271,6 +273,26 @@ class Model:
         }
 
     # -- Player props -------------------------------------------------------
+    def position_points_pg(self):
+        """League points per game for forwards and defensemen, from the skater table's 'all' rows."""
+        if getattr(self, "_pos_pts", None) is not None:
+            return self._pos_pts
+        sk = self.skaters_df
+        a = sk[sk["situation"] == "all"]
+        out = {"F": None, "D": None}
+        if "I_F_points" in a:
+            pts = a["I_F_points"]
+        elif "I_F_goals" in a:
+            pts = a["I_F_goals"] + a["I_F_primaryAssists"] + a["I_F_secondaryAssists"]
+        else:
+            pts = None
+        if pts is not None:
+            for key, mask in (("D", a["position"] == "D"), ("F", a["position"] != "D")):
+                g = a.loc[mask, "games_played"].sum()
+                out[key] = float(pts[mask].sum() / g) if g > 0 else None
+        self._pos_pts = out
+        return out
+
     def project_skaters(self, team_abbr, opp_abbr, is_home, opp_gsax60, apply_b2b=True, player_ids=None):
         opp = self.get_team(opp_abbr)
         is_b2b = apply_b2b and team_abbr in self.b2b
@@ -294,6 +316,9 @@ class Model:
         s_5v5 = pool[pool["situation"] == "5on5"].set_index("playerId")
         s_pp = pool[pool["situation"] == "5on4"].set_index("playerId")
 
+        pos_pts = self.position_points_pg()
+        prior_g = P["pts_prior_games"]
+
         rows = []
         for _, p in s_all.iterrows():
             pid, gp = p["playerId"], max(int(p["games_played"]), 1)
@@ -310,6 +335,9 @@ class Model:
             xg = ((ixg_5v5 * (ev_pg / 60.0) * xg_mult) + (ixg_pp * (pp_pg / 60.0) * pp_mult)) * goalie_mult
             ast = ((p["I_F_primaryAssists"] + p["I_F_secondaryAssists"]) / all_hrs) * (toi_pg / 60.0) * xg_mult
             pts = xg + ast
+            prior = pos_pts["D" if p["position"] == "D" else "F"]
+            if prior is not None and prior_g > 0:
+                pts = (pts * gp + prior * prior_g) / (gp + prior_g)
             rows.append({
                 "playerId": pid, "name": p["name"], "pos": p["position"], "gp": gp,
                 "toi": toi_pg, "pp": pp_pg, "sog": sog, "xg": xg,
