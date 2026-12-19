@@ -1,23 +1,24 @@
 # Graded picks
 
-Updated 2026-12-18. 1 unit flat at the saved DK price. Graded on NHL box scores.
+Updated 2026-12-19. 1 unit flat at the saved DK price. Graded on NHL box scores.
 
 | Group | Record | Hit % | Units | Bets |
 |---|---|---|---|---|
-| Top pick | 3-3 | 50% | -0.31u | 6 |
-| All Best bets candidates | 305-292 | 51% | -44.66u | 597 |
+| Top pick | 3-4 | 43% | -1.31u | 7 |
+| All Best bets candidates | 321-316 | 50% | -55.49u | 637 |
 | Goal | 0-1 | 0% | -1.00u | 1 |
-| ML | 14-13 | 52% | -1.83u | 27 |
-| Pts | 144-138 | 51% | -21.64u | 282 |
-| SOG | 130-122 | 52% | -18.23u | 252 |
-| Total | 17-18 | 49% | -1.96u | 35 |
-| Totals: Overs | 3-5 | 38% | -2.22u | 8 |
-| Totals: Unders | 14-13 | 52% | +0.26u | 27 |
+| ML | 16-14 | 53% | -1.51u | 30 |
+| Pts | 150-150 | 50% | -28.50u | 300 |
+| SOG | 136-132 | 51% | -23.31u | 268 |
+| Total | 19-19 | 50% | -1.17u | 38 |
+| Totals: Overs | 4-5 | 44% | -1.45u | 9 |
+| Totals: Unders | 15-14 | 52% | +0.28u | 29 |
 
 ## Top picks
 
 | Date | Pick | Odds | Result | Units |
 |---|---|---|---|---|
+| 2026-12-18 | Frank Nazar (CHI) U 0.5 Pts | -120 | miss | -1.00u |
 | 2026-12-17 | Jonathan Huberdeau (CGY) U 0.5 Pts | -195 | miss | -1.00u |
 | 2026-12-16 | Elias Pettersson (VAN) U 0.5 Pts | 115 | hit | +1.15u |
 | 2026-12-15 | Dmitri Simashev (UTA) U 0.5 Pts | -150 | hit | +0.67u |
@@ -35,3 +36,4 @@ Updated 2026-12-18. 1 unit flat at the saved DK price. Graded on NHL box scores.
 | 2026-12-15 | 130-138 | -32.96u |
 | 2026-12-16 | 45-44 | -8.68u |
 | 2026-12-17 | 110-93 | -5.01u |
+| 2026-12-18 | 16-24 | -10.84u |
