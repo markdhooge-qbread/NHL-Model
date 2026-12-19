@@ -1,10 +1,11 @@
 """NHL Game Flow & Player Prop Model (Streamlit).
 
-Streamlit port of notebooks/player_model.ipynb:
-  1. Slate Sim   - 10,000-iteration Poisson Monte Carlo per game (Gamma-Poisson if gamma_shape < 1e5)
-  2. Player Props - SOG, anytime goal %, and 1+ point % for top skaters
-  3. Live Tracker - every game's status, period/clock, and model vs. live/final box score
-  4. Record       - season-to-date winner hit rate and goal error on final games
+Streamlit port of notebooks/player_model.ipynb. Four tabs, main items first, details in drop-downs:
+  1. Tonight - last night's result, tonight's top pick, Best bets vs DK; all picks behind a toggle
+  2. Games   - every game: 10,000-iteration Monte Carlo projection before puck drop, live/final box score
+               after; power rankings and head to head in a drop-down
+  3. Props   - player search and line check, SOG / anytime goal / 1+ point projections
+  4. Record  - top pick, CLV, Best bets, daily top 50 and team winner records, one drop-down each
 """
 
 import base64
@@ -624,6 +625,16 @@ def live_label(g, box, status):
         clock = f" {status['text']}" if status["text"] else ""
         return f"🟢 LIVE{clock} · **{aa} {a} – {h} {ha}**"
     return f"🔴 {status['label']} · **{aa} {a} – {h} {ha}**"
+
+
+def slate_label(g, sim):
+    """One-line collapsed row for a game that hasn't started: time, projected score, favourite, total."""
+    aa, ha = g["away"], g["home"]
+    fav = aa if sim["a_win"] >= sim["h_win"] else ha
+    fav_p = max(sim["a_win"], sim["h_win"]) * 100
+    b2b = " · B2B" if (sim["a_b2b"] or sim["h_b2b"]) else ""
+    return (f"⚪ {g['time']} · **{aa} @ {ha}** · {sim['proj_a']:.1f}–{sim['proj_h']:.1f}"
+            f" · {fav} {fav_p:.0f}% · Tot {sim['proj_tot']:.1f}{b2b}")
 
 
 def skater_compare_card(aa, a_df, ha, h_df, actual):
@@ -1246,10 +1257,14 @@ def bet_detail_card(b):
 # ----------------------------------------------------------------------------
 # App
 # ----------------------------------------------------------------------------
-st.title("🏒 NHL Game Flow Model")
+st_html("<div style='font-size:22px;font-weight:800;margin:0 0 4px'>🏒 NHL Game Flow Model</div>")
 
 est_now = datetime.datetime.now(EST)
-slate_date = st.date_input("Slate date (ET)", value=est_now.date())
+# Date, goalie swaps and DK line sources live in one collapsed box; a warning shows above it only when needed.
+alert_box = st.container()
+settings = st.expander("⚙️ Settings: date, goalies, DK lines")
+with settings:
+    slate_date = st.date_input("Slate date (ET)", value=est_now.date())
 date_str = slate_date.strftime("%Y-%m-%d")
 prev_str = (slate_date - datetime.timedelta(days=1)).strftime("%Y-%m-%d")
 
@@ -1266,20 +1281,21 @@ b2b_teams = teams_played_on(sched_prev, prev_str)
 model = Model(teams_df, goalies_df, skaters_df, b2b_teams)
 
 st_html(
-    f"<div class='meta'>📅 <b>{date_str}</b> ({len(games)} games) &nbsp;|&nbsp; "
-    f"Auto-B2B: <b>{', '.join(sorted(b2b_teams)) if b2b_teams else 'None'}</b></div>")
+    f"<div class='meta'>📅 <b>{slate_date:%a %b %-d}</b> · {len(games)} games"
+    + (f" · B2B: <b>{', '.join(sorted(b2b_teams))}</b>" if b2b_teams else "") + "</div>")
 
 if not games:
     st.info("No games scheduled for this date.")
     st.stop()
 
-# Goalie overrides (shared by Slate and Props tabs)
+# Goalie overrides (shared by Games and Props tabs)
 if "goalie_overrides" not in st.session_state:
     st.session_state.goalie_overrides = {}
 overrides = st.session_state.goalie_overrides
 
 slate_teams = sorted({g["away"] for g in games} | {g["home"] for g in games})
-with st.expander("🥅 Goalie overrides"):
+with settings:
+    st_html("<div class='section'>🥅 Goalie overrides</div>")
     c1, c2 = st.columns(2)
     sel_team = c1.selectbox("Team", slate_teams, key="ovr_team")
     options = model.team_goalies(sel_team)["name"].tolist()
@@ -1355,8 +1371,10 @@ def lines_source_summary(dk):
 
 
 feeds_down = not (feed_ok(feed_status.get("espn")) and feed_ok(feed_status.get("dk")))
-lbl = "📈 DraftKings lines" + (" · ⚠️ screenshots needed" if feed_status.get("fetched") and feeds_down else "")
-with st.expander(lbl):
+if feed_status.get("fetched") and feeds_down:
+    alert_box.warning("⚠️ The free DK feeds are down: send DK screenshots. Details in ⚙️ Settings.")
+with settings:
+    st_html("<div class='section'>📈 DraftKings lines</div>")
     if feed_status.get("fetched"):
         st.caption(f"Free feeds, checked {feed_status['fetched']} (refetched hourly until each game starts, "
                    "then that game's pregame lines are kept)")
@@ -1381,25 +1399,10 @@ with st.expander(lbl):
         st.rerun()
     c2.link_button("Open NHL on DraftKings ↗", DK_NHL_URL, width="stretch")
 
-tab_bets, tab_slate, tab_power, tab_props, tab_live, tab_rec = st.tabs(
-    ["Bets", "Slate", "Power", "Player Props", "Live Tracker", "Record"])
-
-with tab_slate:
-    slate_open = st.toggle("Expand all games", key="slate_expand_all")
-    for g in games:
-        aa, ha = g["away"], g["home"]
-        try:
-            ag, hg = resolve_goalie(g, "away"), resolve_goalie(g, "home")
-            sim = model.simulate_game(aa, ha, ag, hg)
-            fav = aa if sim["a_win"] >= sim["h_win"] else ha
-            fav_p = max(sim["a_win"], sim["h_win"]) * 100
-            b2b = " · B2B" if (sim["a_b2b"] or sim["h_b2b"]) else ""
-            label = (f"**{aa} @ {ha}** · {g['time']} · {sim['proj_a']:.1f}–{sim['proj_h']:.1f}"
-                     f" · {fav} {fav_p:.0f}% · Tot {sim['proj_tot']:.1f}{b2b}")
-            with st.expander(label, expanded=slate_open):
-                st_html(slate_card(g, sim, ag, hg, dk_lines))
-        except Exception as exc:  # noqa: BLE001
-            st.error(f"{aa} @ {ha}: could not simulate ({exc})")
+tab_bets, tab_games, tab_props, tab_rec = st.tabs(["Tonight", "Games", "Props", "Record"])
+with tab_games:
+    games_box = st.container()     # every game: projection before puck drop, live score after (filled below)
+    power_box = st.container()     # power rankings and head to head, in a drop-down under the games
 
 # ----------------------------------------------------------------------------
 # Power rankings + head to head
@@ -1517,51 +1520,52 @@ def h2h_html(ra, rb, sim, away, home, form):
     """
 
 
-with tab_power:
-    try:
-        _end = min(slate_date, est_now.date()) - datetime.timedelta(days=1)
-        finals_pw = load_season_games(SEASON_START.isoformat(), _end.isoformat())[0] if _end >= SEASON_START else []
-    except Exception:  # noqa: BLE001
-        finals_pw = []
-    form = team_form(finals_pw)
-    neutral = Model(teams_df, goalies_df, skaters_df, set())   # no B2B: these are season-long ratings
-    ranks = power_rankings(neutral, form)
-    by_team = {r["team"]: r for r in ranks}
-
-    st_html("<div class='section'>⚔️ Head to head</div>")
-    team_list = [r["team"] for r in ranks]
-    alpha = sorted(team_list)
-    first = games[0] if games else None
-    da = first["away"] if first and first["away"] in by_team else alpha[0]
-    db = first["home"] if first and first["home"] in by_team else alpha[1]
-    c1, c2 = st.columns(2)
-    t_a = c1.selectbox("Team A", alpha, index=alpha.index(da), key="h2h_a")
-    t_b = c2.selectbox("Team B", alpha, index=alpha.index(db), key="h2h_b")
-    venue = st.radio("Home ice", [f"{t_b} home", f"{t_a} home"], horizontal=True, key="h2h_venue")
-    if t_a == t_b:
-        st.info("Pick two different teams.")
-    else:
-        away, home = (t_a, t_b) if venue.startswith(t_b) else (t_b, t_a)
+with power_box:
+    with st.expander("🏆 Power rankings & head to head"):
         try:
-            ra, rb = by_team[t_a], by_team[t_b]
-            sim = neutral.simulate_game(away, home, by_team[away]["goalie"], by_team[home]["goalie"])
-            st_html(h2h_html(ra, rb, sim, away, home, form))
-        except Exception as exc:  # noqa: BLE001
-            st.error(f"Could not compare {t_a} and {t_b}: {exc}")
+            _end = min(slate_date, est_now.date()) - datetime.timedelta(days=1)
+            finals_pw = load_season_games(SEASON_START.isoformat(), _end.isoformat())[0] if _end >= SEASON_START else []
+        except Exception:  # noqa: BLE001
+            finals_pw = []
+        form = team_form(finals_pw)
+        neutral = Model(teams_df, goalies_df, skaters_df, set())   # no B2B: these are season-long ratings
+        ranks = power_rankings(neutral, form)
+        by_team = {r["team"]: r for r in ranks}
 
-    st.divider()
-    st_html("<div class='section'>🏆 Power rankings</div>")
-    pv = st.radio("Show", ["Ranking", "Underlying metrics"], horizontal=True, key="power_view")
-    st_html(power_table_html(ranks, pv))
-    st.caption(
-        f"Power = projected goal differential per game at neutral ice vs a league-average team, built from the "
-        f"game model (score/venue-adjusted 5v5 xG, PP and PK xG over projected penalty minutes, the #1 goalie's "
-        f"regressed GSAx, other goals)"
-        + (f", with {FORM_WEIGHT:.0%} from actual goal differential over the last {FORM_GAMES} games" if FORM_WEIGHT else
-           f". Last {FORM_GAMES} is shown for context but not counted: this season it didn't help predict results")
-        + f". Win% vs avg includes OT. 🔥/🧊 = last {FORM_GAMES} running 0.6+ goals/game above or "
-        "below the model. Metrics are per game. Head to head uses the game model alone (no form), the same "
-        "sims as the Slate tab, minus B2B.")
+        st_html("<div class='section'>⚔️ Head to head</div>")
+        team_list = [r["team"] for r in ranks]
+        alpha = sorted(team_list)
+        first = games[0] if games else None
+        da = first["away"] if first and first["away"] in by_team else alpha[0]
+        db = first["home"] if first and first["home"] in by_team else alpha[1]
+        c1, c2 = st.columns(2)
+        t_a = c1.selectbox("Team A", alpha, index=alpha.index(da), key="h2h_a")
+        t_b = c2.selectbox("Team B", alpha, index=alpha.index(db), key="h2h_b")
+        venue = st.radio("Home ice", [f"{t_b} home", f"{t_a} home"], horizontal=True, key="h2h_venue")
+        if t_a == t_b:
+            st.info("Pick two different teams.")
+        else:
+            away, home = (t_a, t_b) if venue.startswith(t_b) else (t_b, t_a)
+            try:
+                ra, rb = by_team[t_a], by_team[t_b]
+                sim = neutral.simulate_game(away, home, by_team[away]["goalie"], by_team[home]["goalie"])
+                st_html(h2h_html(ra, rb, sim, away, home, form))
+            except Exception as exc:  # noqa: BLE001
+                st.error(f"Could not compare {t_a} and {t_b}: {exc}")
+
+        st.divider()
+        st_html("<div class='section'>🏆 Power rankings</div>")
+        pv = st.radio("Show", ["Ranking", "Underlying metrics"], horizontal=True, key="power_view")
+        st_html(power_table_html(ranks, pv))
+        st.caption(
+            f"Power = projected goal differential per game at neutral ice vs a league-average team, built from the "
+            f"game model (score/venue-adjusted 5v5 xG, PP and PK xG over projected penalty minutes, the #1 goalie's "
+            f"regressed GSAx, other goals)"
+            + (f", with {FORM_WEIGHT:.0%} from actual goal differential over the last {FORM_GAMES} games" if FORM_WEIGHT else
+               f". Last {FORM_GAMES} is shown for context but not counted: this season it didn't help predict results")
+            + f". Win% vs avg includes OT. 🔥/🧊 = last {FORM_GAMES} running 0.6+ goals/game above or "
+            "below the model. Metrics are per game. Head to head uses the game model alone (no form), the same "
+            "sims as the Games tab, minus B2B.")
 
 
 def project_game(g):
@@ -1582,7 +1586,7 @@ def project_game(g):
 
 with tab_props:
     # -- Player search + prop line checker --------------------------------
-    st_html("<div class='section'>🔎 Player search & line check</div>")
+    st_html("<div class='section'>🔎 Player search</div>")
     index = []
     for g in games:
         try:
@@ -1601,47 +1605,48 @@ with tab_props:
         st_html(
             props_card(f"{r['name']} · {r['team']} vs {r['opp']} ({r['time']}) · opp G {r['opp_goalie']['name']}{goalie_badges(r['opp_goalie'])}",
                        pd.DataFrame([r]), dk_lines))
-        markets = {"Shots on Goal": ("sog", 2.5), "Points": ("pts", 0.5), "Goals": ("xg", 0.5)}
-        c1, c2 = st.columns(2)
-        market = c1.selectbox("Market", list(markets), key="lc_market")
-        key, default_line = markets[market]
-        line = c2.number_input("Line", min_value=0.0, max_value=15.0, value=default_line, step=0.5, key=f"lc_line_{key}")
-        c3, c4 = st.columns(2)
-        o_odds = c3.number_input("Over odds (American)", value=-110, step=5, key="lc_over")
-        u_odds = c4.number_input("Under odds (American)", value=-110, step=5, key="lc_under")
+        with st.expander("🧮 Check a line: model % and edge vs any odds"):
+            markets = {"Shots on Goal": ("sog", 2.5), "Points": ("pts", 0.5), "Goals": ("xg", 0.5)}
+            c1, c2 = st.columns(2)
+            market = c1.selectbox("Market", list(markets), key="lc_market")
+            key, default_line = markets[market]
+            line = c2.number_input("Line", min_value=0.0, max_value=15.0, value=default_line, step=0.5, key=f"lc_line_{key}")
+            c3, c4 = st.columns(2)
+            o_odds = c3.number_input("Over odds (American)", value=-110, step=5, key="lc_over")
+            u_odds = c4.number_input("Under odds (American)", value=-110, step=5, key="lc_under")
 
-        lam = float(r[key])
-        p_over, p_under, p_push = line_probs(lam, line)
-        imp_o, imp_u = american_to_prob(o_odds), american_to_prob(u_odds)
-        if imp_o and imp_u:
-            vig = imp_o + imp_u
-            imp_o, imp_u = imp_o / vig, imp_u / vig
-        # Edge vs. no-vig market, using probabilities that exclude pushes.
-        settled = max(p_over + p_under, 1e-9)
-        m_o, m_u = p_over / settled, p_under / settled
-        edge_o = (m_o - imp_o) * 100 if imp_o else None
-        edge_u = (m_u - imp_u) * 100 if imp_u else None
+            lam = float(r[key])
+            p_over, p_under, p_push = line_probs(lam, line)
+            imp_o, imp_u = american_to_prob(o_odds), american_to_prob(u_odds)
+            if imp_o and imp_u:
+                vig = imp_o + imp_u
+                imp_o, imp_u = imp_o / vig, imp_u / vig
+            # Edge vs. no-vig market, using probabilities that exclude pushes.
+            settled = max(p_over + p_under, 1e-9)
+            m_o, m_u = p_over / settled, p_under / settled
+            edge_o = (m_o - imp_o) * 100 if imp_o else None
+            edge_u = (m_u - imp_u) * 100 if imp_u else None
 
-        def edge_cell(e):
-            if e is None:
-                return "—"
-            color = "#86efac" if e >= 3 else ("#fca5a5" if e <= -3 else "#cbd5e1")
-            return f"<b style='color:{color}'>{e:+.1f}%</b>"
+            def edge_cell(e):
+                if e is None:
+                    return "—"
+                color = "#86efac" if e >= 3 else ("#fca5a5" if e <= -3 else "#cbd5e1")
+                return f"<b style='color:{color}'>{e:+.1f}%</b>"
 
-        push_txt = f" · Push {p_push*100:.0f}%" if p_push > 0 else ""
-        st_html(
-            f"""
-            <div class='card'>
-              <div class='section'>{market} {line:g} · model mean {lam:.2f}{push_txt}</div>
-              <div class='tbl-wrap'><table class='tbl'>
-                <tr><th>Side</th><th>Model %</th><th>Fair odds</th><th>Market (no-vig)</th><th>Edge</th></tr>
-                <tr><td><b>Over</b></td><td>{p_over*100:.1f}%</td><td>{prob_to_american(m_o)}</td><td>{f"{imp_o*100:.1f}%" if imp_o else "—"}</td><td>{edge_cell(edge_o)}</td></tr>
-                <tr><td><b>Under</b></td><td>{p_under*100:.1f}%</td><td>{prob_to_american(m_u)}</td><td>{f"{imp_u*100:.1f}%" if imp_u else "—"}</td><td>{edge_cell(edge_u)}</td></tr>
-              </table></div>
-            </div>
-            """)
-        st.caption("Model % assumes a Poisson count around the projected mean. Edge is the model's chance minus the market's no-vig chance; green ≥ +3%.")
-        st.link_button("Open NHL player props on DraftKings ↗", DK_NHL_URL, width="stretch")
+            push_txt = f" · Push {p_push*100:.0f}%" if p_push > 0 else ""
+            st_html(
+                f"""
+                <div class='card'>
+                  <div class='section'>{market} {line:g} · model mean {lam:.2f}{push_txt}</div>
+                  <div class='tbl-wrap'><table class='tbl'>
+                    <tr><th>Side</th><th>Model %</th><th>Fair odds</th><th>Market (no-vig)</th><th>Edge</th></tr>
+                    <tr><td><b>Over</b></td><td>{p_over*100:.1f}%</td><td>{prob_to_american(m_o)}</td><td>{f"{imp_o*100:.1f}%" if imp_o else "—"}</td><td>{edge_cell(edge_o)}</td></tr>
+                    <tr><td><b>Under</b></td><td>{p_under*100:.1f}%</td><td>{prob_to_american(m_u)}</td><td>{f"{imp_u*100:.1f}%" if imp_u else "—"}</td><td>{edge_cell(edge_u)}</td></tr>
+                  </table></div>
+                </div>
+                """)
+            st.caption("Model % assumes a Poisson count around the projected mean. Edge is the model's chance minus the market's no-vig chance; green ≥ +3%.")
+            st.link_button("Open NHL player props on DraftKings ↗", DK_NHL_URL, width="stretch")
 
     st.divider()
 
@@ -1950,16 +1955,17 @@ def best_bets_card(rows, dk=None):
 
 
 def best_bets_section(values):
-    st.subheader("🔥 Best bets vs DK")
+    st_html("<div class='section'>🔥 Best bets vs DK</div>")
     if not values:
         st.info("No DraftKings lines for this date yet. They load automatically once DK posts them; "
-                "if the 📈 DraftKings lines box above says screenshots are needed, send DK screenshots.")
+                "if a warning at the top says screenshots are needed, send DK screenshots.")
         return
-    c1, c2, c3 = st.columns(3)
-    mkts = c1.selectbox("Market", ["All", "Games", "1st period", "SOG", "Points", "Goals"], key="best_mkt")
-    min_edge = c2.selectbox("Min edge", [2, 3, 5, 8], index=1, key="best_edge")
-    n_best = c3.selectbox("Show", [5, 10, 20], index=1, key="best_n")
-    long_shots = st.toggle("Include long shots (model under 35%)", value=False, key="best_long")
+    with st.expander("Filters"):
+        c1, c2, c3 = st.columns(3)
+        mkts = c1.selectbox("Market", ["All", "Games", "1st period", "SOG", "Points", "Goals"], key="best_mkt")
+        min_edge = c2.selectbox("Min edge", [2, 3, 5, 8], index=1, key="best_edge")
+        n_best = c3.selectbox("Show", [5, 10, 20], index=0, key="best_n")
+        long_shots = st.toggle("Include long shots (model under 35%)", value=False, key="best_long")
     want = {"Games": ("ML", "Total"), "1st period": P1_MARKETS, "SOG": ("SOG",), "Points": ("Pts",), "Goals": ("Goal",)}.get(mkts)
     rows = [v for v in values
             if v["edge"] >= min_edge and (long_shots or v["p"] >= 0.35) and (want is None or v["market"] in want)]
@@ -1970,12 +1976,14 @@ def best_bets_section(values):
         return
     settled = [v for v in rows if v["status"] in ("hit", "miss")]
     rec = f" · {sum(v['status'] == 'hit' for v in settled)}-{sum(v['status'] == 'miss' for v in settled)} settled" if settled else ""
-    st.caption(f"Either side of every DK line, ranked by edge (model % minus DK's no-vig %). EV = expected profit per $100{rec}.")
     st_html(best_bets_card(rows, dk_lines))
-    st.caption("1st-period picks are noisier: few goals, so one bounce decides them, and the model's period split "
-               "is a league average, not team-specific. "
-               "Anytime goal has no DK 'no' price, so its edge is vs DK's price with the vig left in. "
-               "A huge edge usually means the model is missing news (injury, scratch, line change), so check before betting.")
+    with st.expander("How to read this"):
+        st.caption(f"Either side of every DK line, ranked by edge (model % minus DK's no-vig %). "
+                   f"EV = expected profit per $100{rec}. "
+                   "1st-period picks are noisier: few goals, so one bounce decides them, and the model's period split "
+                   "is a league average, not team-specific. "
+                   "Anytime goal has no DK 'no' price, so its edge is vs DK's price with the vig left in. "
+                   "A huge edge usually means the model is missing news (injury, scratch, line change), so check before betting.")
 
 
 # ----------------------------------------------------------------------------
@@ -2146,6 +2154,38 @@ def top_value_pick(values):
     return max(rows, key=lambda v: v["edge"]) if rows else None
 
 
+def tonight_bet_card(values, date_str, now):
+    """The one bet of the night: the saved top pick for this date if there is one, else the current #1."""
+    saved, _ = load_top_picks(_gh_token())
+    row = saved[saved["date"] == date_str] if not saved.empty else saved
+    live = top_value_pick(values)
+    if len(row):
+        r = row.iloc[-1]
+        v = next((x for x in values if x["pick"] == r["pick"]), None)
+        pick, odds, p, imp, edge = r["pick"], int(r["odds"]), float(r["p"]), float(r["imp"]), float(r["edge"])
+        game, status = r["game"], (v or {}).get("status", "pregame")
+        started = bool(games) and now >= min(g["start"] for g in games)
+        note = f"locked at puck drop (saved {r['saved_at']})" if started or date_str < now.date().isoformat() \
+            else f"saved {r['saved_at']}, updates until the first puck drop"
+    elif live:
+        pick, odds, p, imp, edge = live["pick"], int(live["odds"]), live["p"], live["imp"], live["edge"]
+        game, status = live["game"], live["status"]
+        note = "not saved yet"
+    else:
+        st_html(f"<div class='card'><div class='section'>🎯 Tonight's bet</div><div class='card-sub'>No pick clears "
+                f"edge {TOP_MIN_EDGE:g}+ and model {TOP_MIN_P*100:.0f}%+ yet. Check back once DK lines are up.</div></div>")
+        return
+    ev = ev_per_100(p, odds)
+    st_html(f"""
+    <div class='card'>
+      <div class='section'>🎯 Tonight's bet</div>
+      <div class='card-title'>{STATUS_ICON.get(status, '⚪')} {pick} &nbsp;{fmt_odds(odds)}</div>
+      <div class='card-sub'>{'' if game in pick else game + ' · '}model {p*100:.0f}% vs DK {imp*100:.0f}% · edge <b>{edge:+.1f}</b>"""
+            + (f" · EV {'+' if ev >= 0 else '-'}${abs(ev):.0f} per $100" if ev is not None else "") + f"""<br>{note}</div>
+    </div>
+    """)
+
+
 def maybe_snapshot_top_pick(values, games, date_str, now):
     """Before the slate's first puck drop, keep today's snapshot current; after it, the pick is locked."""
     if not games or date_str != now.date().isoformat():
@@ -2187,98 +2227,103 @@ with tab_bets:
     snap = maybe_snapshot_top_pick(value_bets, games, date_str, datetime.datetime.now(EST))
     if snap and snap not in ("locked", "no GITHUB_TOKEN"):
         st.caption(f"Couldn't save tonight's top pick: {snap}")
+    try:
+        tonight_bet_card(value_bets, date_str, datetime.datetime.now(EST))
+    except Exception:  # noqa: BLE001
+        pass
     best_bets_section(value_bets)
 
-    st.subheader("📋 All picks")
-    c1, c2 = st.columns(2)
-    bet_kind = c1.radio("Show", ["All", "Games", "1st period", "Players"], horizontal=True, key="bets_kind")
-    min_p = c2.slider("Min model %", 50, 80, 55, step=1, key="bets_min_p")
-    c3, c4 = st.columns(2)
-    n_show = c3.selectbox("How many", [15, 25, 50, 100], index=1, key="bets_n")
-    status_f = c4.selectbox("Status", ["Any", "Pregame", "Live", "Settled"], key="bets_status")
+    st.divider()
+    if st.toggle("📋 Show all picks (every game and player, with live status)", key="bets_show_all"):
+        c1, c2 = st.columns(2)
+        bet_kind = c1.radio("Show", ["All", "Games", "1st period", "Players"], horizontal=True, key="bets_kind")
+        min_p = c2.slider("Min model %", 50, 80, 55, step=1, key="bets_min_p")
+        c3, c4 = st.columns(2)
+        n_show = c3.selectbox("How many", [15, 25, 50, 100], index=1, key="bets_n")
+        status_f = c4.selectbox("Status", ["Any", "Pregame", "Live", "Settled"], key="bets_status")
 
 
-    def keep(b):
-        is_p1 = b["market"] in P1_MARKETS
-        if bet_kind == "Games" and (b["kind"] != "Game" or is_p1):
-            return False
-        if bet_kind == "1st period" and not is_p1:
-            return False
-        if bet_kind == "Players" and b["kind"] != "Player":
-            return False
-        if b["p"] * 100 < min_p:
-            return False
-        if status_f == "Pregame" and b["status"] != "pregame":
-            return False
-        if status_f == "Live" and b["status"] not in ("on", "off", "tied"):
-            return False
-        if status_f == "Settled" and b["status"] not in ("hit", "miss", "push"):
-            return False
-        return True
+        def keep(b):
+            is_p1 = b["market"] in P1_MARKETS
+            if bet_kind == "Games" and (b["kind"] != "Game" or is_p1):
+                return False
+            if bet_kind == "1st period" and not is_p1:
+                return False
+            if bet_kind == "Players" and b["kind"] != "Player":
+                return False
+            if b["p"] * 100 < min_p:
+                return False
+            if status_f == "Pregame" and b["status"] != "pregame":
+                return False
+            if status_f == "Live" and b["status"] not in ("on", "off", "tied"):
+                return False
+            if status_f == "Settled" and b["status"] not in ("hit", "miss", "push"):
+                return False
+            return True
 
-    rank_by = st.radio("Rank by", ["Model %", "Edge (odds entered)"], horizontal=True, key="bets_rank")
+        rank_by = st.radio("Rank by", ["Model %", "Edge (odds entered)"], horizontal=True, key="bets_rank")
 
-    def rank_key(b):
-        if rank_by.startswith("Edge"):
-            return (b["edge"] is not None, b["edge"] if b["edge"] is not None else b["p"] * 100)
-        return (True, b["p"] * 100)
+        def rank_key(b):
+            if rank_by.startswith("Edge"):
+                return (b["edge"] is not None, b["edge"] if b["edge"] is not None else b["p"] * 100)
+            return (True, b["p"] * 100)
 
-    shown = sorted((b for b in all_bets if keep(b)), key=rank_key, reverse=True)[:n_show]
-    settled = [b for b in shown if b["status"] in ("hit", "miss")]
-    live_n = sum(b["status"] in ("on", "off", "tied") for b in shown)
-    on_n = sum(b["status"] == "on" for b in shown)
-    summary = f"{len(shown)} picks"
-    if live_n:
-        summary += f" · {on_n}/{live_n} live on pace"
-    if settled:
-        summary += f" · {sum(b['status'] == 'hit' for b in settled)}-{sum(b['status'] == 'miss' for b in settled)} settled"
-    st.caption(summary + ". ⚪ pregame · 🟢 on pace · 🟠 off pace · 🟡 tied · ✅ hit · ❌ miss")
+        shown = sorted((b for b in all_bets if keep(b)), key=rank_key, reverse=True)[:n_show]
+        settled = [b for b in shown if b["status"] in ("hit", "miss")]
+        live_n = sum(b["status"] in ("on", "off", "tied") for b in shown)
+        on_n = sum(b["status"] == "on" for b in shown)
+        summary = f"{len(shown)} picks"
+        if live_n:
+            summary += f" · {on_n}/{live_n} live on pace"
+        if settled:
+            summary += f" · {sum(b['status'] == 'hit' for b in settled)}-{sum(b['status'] == 'miss' for b in settled)} settled"
+        st.caption(summary + ". ⚪ pregame · 🟢 on pace · 🟠 off pace · 🟡 tied · ✅ hit · ❌ miss")
 
-    if not shown:
-        st.info("No picks match these filters. Try lowering the minimum model %.")
-    for b in shown:
-        with st.expander(bet_row_label(b)):
-            st_html(bet_detail_card(b))
+        if not shown:
+            st.info("No picks match these filters. Try lowering the minimum model %.")
+        for b in shown:
+            with st.expander(bet_row_label(b)):
+                st_html(bet_detail_card(b))
 
-    with st.expander("✏️ Edit lines & odds"):
-        st.caption("Type the book's line and American odds for any pick. Edge = model % minus the odds' implied %; "
-                   "picks without odds show model % only.")
-        ed = pd.DataFrame([{"id": b["id"], "Pick": b["pick"], "Line": b["line"], "Odds": b["odds"]} for b in shown])
-        if not ed.empty:
-            edited = st.data_editor(
-                ed, key="bets_editor", hide_index=True, width="stretch",
-                column_config={
-                    "id": None,
-                    "Pick": st.column_config.TextColumn(disabled=True),
-                    "Line": st.column_config.NumberColumn(step=0.5, min_value=0.0, max_value=15.0),
-                    "Odds": st.column_config.NumberColumn(step=5, min_value=-2000, max_value=5000),
-                },
-            )
-            changed = False
-            for (_, before), (_, after) in zip(ed.iterrows(), edited.iterrows()):
-                ov = dict(bet_overrides.get(after["id"], {}))
-                for col, key in (("Line", "line"), ("Odds", "odds")):
-                    new, old = after[col], before[col]
-                    if pd.isna(new) and pd.isna(old):
-                        continue
-                    if pd.isna(new) or pd.isna(old) or float(new) != float(old):
-                        if pd.isna(new):
-                            ov.pop(key, None)
-                        else:
-                            ov[key] = float(new) if key == "line" else int(new)
-                        changed = True
-                bet_overrides[after["id"]] = ov
-            if changed:
-                # Rows can re-rank after an edit, so drop the editor's row-indexed edits before re-rendering.
+        with st.expander("✏️ Edit lines & odds"):
+            st.caption("Type the book's line and American odds for any pick. Edge = model % minus the odds' implied %; "
+                       "picks without odds show model % only.")
+            ed = pd.DataFrame([{"id": b["id"], "Pick": b["pick"], "Line": b["line"], "Odds": b["odds"]} for b in shown])
+            if not ed.empty:
+                edited = st.data_editor(
+                    ed, key="bets_editor", hide_index=True, width="stretch",
+                    column_config={
+                        "id": None,
+                        "Pick": st.column_config.TextColumn(disabled=True),
+                        "Line": st.column_config.NumberColumn(step=0.5, min_value=0.0, max_value=15.0),
+                        "Odds": st.column_config.NumberColumn(step=5, min_value=-2000, max_value=5000),
+                    },
+                )
+                changed = False
+                for (_, before), (_, after) in zip(ed.iterrows(), edited.iterrows()):
+                    ov = dict(bet_overrides.get(after["id"], {}))
+                    for col, key in (("Line", "line"), ("Odds", "odds")):
+                        new, old = after[col], before[col]
+                        if pd.isna(new) and pd.isna(old):
+                            continue
+                        if pd.isna(new) or pd.isna(old) or float(new) != float(old):
+                            if pd.isna(new):
+                                ov.pop(key, None)
+                            else:
+                                ov[key] = float(new) if key == "line" else int(new)
+                            changed = True
+                    bet_overrides[after["id"]] = ov
+                if changed:
+                    # Rows can re-rank after an edit, so drop the editor's row-indexed edits before re-rendering.
+                    st.session_state.pop("bets_editor", None)
+                    st.rerun()
+            if st.button("Reset all lines", key="bets_reset"):
+                bet_overrides.clear()
                 st.session_state.pop("bets_editor", None)
                 st.rerun()
-        if st.button("Reset all lines", key="bets_reset"):
-            bet_overrides.clear()
-            st.session_state.pop("bets_editor", None)
-            st.rerun()
-        st.link_button("Open NHL lines on DraftKings ↗", DK_NHL_URL, width="stretch")
+            st.link_button("Open NHL lines on DraftKings ↗", DK_NHL_URL, width="stretch")
 
-with tab_live:
+with games_box:
     now_et = datetime.datetime.now(EST)
 
     def has_started(g, state):
@@ -2294,7 +2339,8 @@ with tab_live:
     @st.fragment(run_every=60 if any_live else None)
     def live_tracker():
         c1, c2 = st.columns([3, 1])
-        c1.caption("Auto-refreshes every 60s while games are live." if any_live else "Projection vs. live/final box score.")
+        c1.caption("Live scores refresh every 60s." if any_live else
+                   "Tap a game for the full projection. Once it starts, it shows the live score.")
         live_open = st.session_state.get("live_expand_all", False)
         if c2.button("Refresh", width="stretch", key="live_refresh"):
             load_scores.clear()
@@ -2339,6 +2385,13 @@ with tab_live:
         for g, box, status in entries:
             aa, ha = g["away"], g["home"]
             try:
+                if status["kind"] == "sched":
+                    # Pregame: the full projection card, with any goalie swaps from Settings.
+                    ag, hg = resolve_goalie(g, "away"), resolve_goalie(g, "home")
+                    sim = model.simulate_game(aa, ha, ag, hg)
+                    with st.expander(slate_label(g, sim), expanded=live_open):
+                        st_html(slate_card(g, sim, ag, hg, dk_lines))
+                    continue
                 ag, hg = resolve_goalie(g, "away", use_override=False), resolve_goalie(g, "home", use_override=False)
                 sim = model.simulate_game(aa, ha, ag, hg)
                 with st.expander(live_label(g, box, status), expanded=live_open):
@@ -2492,15 +2545,15 @@ def lines_dates():
 
 
 def best_bets_record_section(today):
-    st_html("<div class='section'>🔥 Best bets record vs DK</div>")
     dates = [d for d in lines_dates() if d <= today.isoformat()]
     if not dates:
-        st.info("No DK lines files yet. Once a slate with DK lines finishes, its best bets are graded here.")
+        st.expander("🔥 Best bets record: no DK lines yet").info(
+            "No DK lines files yet. Once a slate with DK lines finishes, its best bets are graded here.")
         return
-    c1, c2, c3 = st.columns(3)
-    min_edge = c1.selectbox("Min edge", [2, 3, 5, 8], index=1, key="rec_best_edge")
-    top_n = c2.selectbox("Top per day", [5, 10, 20, "All"], index=1, key="rec_best_n")
-    long_shots = c3.toggle("Long shots", value=False, key="rec_best_long")
+    # The filters sit inside the drop-down, but the label shows the record, so read them before drawing it.
+    min_edge = st.session_state.get("rec_best_edge", 3)
+    top_n = st.session_state.get("rec_best_n", 10)
+    long_shots = st.session_state.get("rec_best_long", False)
     frames = []
     for d in dates[:30]:
         try:
@@ -2513,46 +2566,54 @@ def best_bets_record_section(today):
         frames.append(df if top_n == "All" else df.head(int(top_n)))
     graded = pd.concat(frames) if frames else pd.DataFrame()
     if graded.empty:
-        st.info("No finished slates with DK lines clear these filters yet. Tonight's games are graded once they're final.")
-        return
-    w, l = int((graded["result"] == "hit").sum()), int((graded["result"] == "miss").sum())
-    pushes = int((graded["result"] == "push").sum())
-    units = graded["units"].sum()
-    c1, c2 = st.columns(2)
-    c1.metric("Record", f"{w}-{l}" + (f"-{pushes}" if pushes else ""),
-              f"{w / max(w + l, 1) * 100:.0f}% hit · model expected {graded['p'].mean()*100:.0f}%", delta_color="off")
-    c2.metric("Units (1u flat)", f"{units:+.2f}u", f"ROI {units / len(graded) * 100:+.1f}% on {len(graded)} bets", delta_color="off")
-    by_mkt = ""
-    for mkt, sub in graded.groupby("market"):
-        sw, sl = int((sub["result"] == "hit").sum()), int((sub["result"] == "miss").sum())
-        by_mkt += (f"<tr><td>{mkt}</td><td>{sw}-{sl}</td><td>{sub['p'].mean()*100:.0f}%</td>"
-                   f"<td><b>{sub['units'].sum():+.2f}u</b></td></tr>")
-    by_day = ""
-    for d, sub in graded.groupby("date", sort=False):
-        sw, sl = int((sub["result"] == "hit").sum()), int((sub["result"] == "miss").sum())
-        by_day += f"<tr><td>{d[5:]}</td><td>{sw}-{sl}</td><td><b>{sub['units'].sum():+.2f}u</b></td></tr>"
-    st_html(f"""
-    <div class='card'><div class='tbl-wrap'><table class='tbl'>
-      <tr><th>Market</th><th>W-L</th><th>Avg model %</th><th>Units</th></tr>{by_mkt}
-    </table></div></div>
-    <div class='card'><div class='tbl-wrap'><table class='tbl'>
-      <tr><th>Slate</th><th>W-L</th><th>Units</th></tr>{by_day}
-    </table></div></div>
-    """)
-    picks = "".join(
-        f"<tr><td>{STATUS_ICON[r['result']]} <b>{r['pick']}</b><br><span class='card-sub'>{r['date'][5:]}</span></td>"
-        f"<td>{fmt_odds(int(r['odds']))}</td><td>{r['p']*100:.0f}% <span class='card-sub'>vs {r['imp']*100:.0f}%</span></td>"
-        f"<td>{r['edge']:+.1f}<br><span class='card-sub'>{r['units']:+.2f}u</span></td></tr>"
-        for _, r in graded.iterrows())
-    with st.expander(f"All {len(graded)} graded best bets"):
+        label = "🔥 Best bets record: nothing graded yet"
+    else:
+        w, l = int((graded["result"] == "hit").sum()), int((graded["result"] == "miss").sum())
+        pushes = int((graded["result"] == "push").sum())
+        units = graded["units"].sum()
+        label = f"🔥 Best bets: {w}-{l}" + (f"-{pushes}" if pushes else "") + f" · {units:+.2f}u"
+    with st.expander(label):
+        c1, c2, c3 = st.columns(3)
+        c1.selectbox("Min edge", [2, 3, 5, 8], index=1, key="rec_best_edge")
+        c2.selectbox("Top per day", [5, 10, 20, "All"], index=1, key="rec_best_n")
+        c3.toggle("Long shots", value=False, key="rec_best_long")
+        if graded.empty:
+            st.info("No finished slates with DK lines clear these filters yet. Tonight's games are graded once they're final.")
+            return
+        c1, c2 = st.columns(2)
+        c1.metric("Record", f"{w}-{l}" + (f"-{pushes}" if pushes else ""),
+                  f"{w / max(w + l, 1) * 100:.0f}% hit · model expected {graded['p'].mean()*100:.0f}%", delta_color="off")
+        c2.metric("Units (1u flat)", f"{units:+.2f}u", f"ROI {units / len(graded) * 100:+.1f}% on {len(graded)} bets", delta_color="off")
+        by_mkt = ""
+        for mkt, sub in graded.groupby("market"):
+            sw, sl = int((sub["result"] == "hit").sum()), int((sub["result"] == "miss").sum())
+            by_mkt += (f"<tr><td>{mkt}</td><td>{sw}-{sl}</td><td>{sub['p'].mean()*100:.0f}%</td>"
+                       f"<td><b>{sub['units'].sum():+.2f}u</b></td></tr>")
+        by_day = ""
+        for d, sub in graded.groupby("date", sort=False):
+            sw, sl = int((sub["result"] == "hit").sum()), int((sub["result"] == "miss").sum())
+            by_day += f"<tr><td>{d[5:]}</td><td>{sw}-{sl}</td><td><b>{sub['units'].sum():+.2f}u</b></td></tr>"
         st_html(f"""
+        <div class='card'><div class='tbl-wrap'><table class='tbl'>
+          <tr><th>Market</th><th>W-L</th><th>Avg model %</th><th>Units</th></tr>{by_mkt}
+        </table></div></div>
+        <div class='card'><div class='tbl-wrap'><table class='tbl'>
+          <tr><th>Slate</th><th>W-L</th><th>Units</th></tr>{by_day}
+        </table></div></div>
+        """)
+        picks = "".join(
+            f"<tr><td>{STATUS_ICON[r['result']]} <b>{r['pick']}</b><br><span class='card-sub'>{r['date'][5:]}</span></td>"
+            f"<td>{fmt_odds(int(r['odds']))}</td><td>{r['p']*100:.0f}% <span class='card-sub'>vs {r['imp']*100:.0f}%</span></td>"
+            f"<td>{r['edge']:+.1f}<br><span class='card-sub'>{r['units']:+.2f}u</span></td></tr>"
+            for _, r in graded.iterrows())
+        st_html(f"""
+        <div class='section'>All {len(graded)} graded best bets</div>
         <div class='card'><div class='tbl-wrap'><table class='tbl'>
           <tr><th>Pick</th><th>DK</th><th>Model vs DK</th><th>Edge / result</th></tr>{picks}
         </table></div></div>
         """)
-    st.caption("Same picks the Best bets board would show, graded against the DK lines saved for each day. "
-               "Projections use today's season stats and the confirmed goalies and lineups, so this runs a bit optimistic.")
-    st.divider()
+        st.caption("Same picks the Best bets board would show, graded against the DK lines saved for each day. "
+                   "Projections use today's season stats and the confirmed goalies and lineups, so this runs a bit optimistic.")
 
 
 def graded_top_picks(picks, today):
@@ -2581,7 +2642,7 @@ def top_pick_totals(graded):
 
 
 def last_night_card(today):
-    """Bets tab header: the most recent finished night's top pick result, that night's candidates record,
+    """Tonight tab header: the most recent finished night's top pick result, that night's candidates record,
     and the season top-pick record. Same grading as the Record tab."""
     token = _gh_token()
     picks, _ = load_top_picks(token)
@@ -2628,15 +2689,15 @@ def last_night_card(today):
 
 
 def top_pick_record_section(today):
-    st_html("<div class='section'>🎯 Top pick of the night (saved pregame)</div>")
     token = _gh_token()
     picks, _ = load_top_picks(token)
     if picks.empty:
-        st.info("No top picks saved yet. The site saves the #1 best bet each day when it's opened before the "
-                "first puck drop, then locks it at puck drop.")
-        if not token:
-            st.caption("Add a GITHUB_TOKEN (contents: read & write on this repo) to Streamlit secrets so saved picks "
-                       "survive app restarts.")
+        with st.expander("🎯 Top pick: none saved yet"):
+            st.info("No top picks saved yet. The site saves the #1 best bet each day before the first puck drop, "
+                    "then locks it at puck drop.")
+            if not token:
+                st.caption("Add a GITHUB_TOKEN (contents: read & write on this repo) to Streamlit secrets so saved "
+                           "picks survive app restarts.")
         return
     graded = graded_top_picks(picks, today)
     w, l, units = top_pick_totals(graded)
@@ -2649,21 +2710,21 @@ def top_pick_record_section(today):
                     f"<td>{float(r['edge']):+.1f}<br><span class='card-sub'>"
                     f"{(f'{u:+.2f}u') if res in ('hit', 'miss', 'push') else STATUS_TEXT.get(res, '')}</span></td></tr>")
     n = w + l
-    c1, c2 = st.columns(2)
-    c1.metric("Top pick record", f"{w}-{l}", f"{w / max(n, 1) * 100:.0f}% hit" if n else "no results yet", delta_color="off")
-    c2.metric("Units (1u flat)", f"{units:+.2f}u", f"ROI {units / max(n, 1) * 100:+.1f}%" if n else "", delta_color="off")
-    st_html(f"""
-    <div class='card'><div class='tbl-wrap'><table class='tbl'>
-      <tr><th>Pick</th><th>DK</th><th>Model vs DK</th><th>Edge / result</th></tr>{''.join(rows)}
-    </table></div></div>
-    """)
-    st.caption(f"The #1 Best bets pick (edge {TOP_MIN_EDGE:g}+ and model {TOP_MIN_P*100:.0f}%+, all markets), saved "
-               "pregame and locked at the first puck drop. Graded on the final box score; ❔ means the result "
-               "isn't available yet or the player didn't dress.")
-    if not token:
-        st.caption("⚠️ No GITHUB_TOKEN in Streamlit secrets, so picks are saved on the app server only and are lost "
-                   "when it restarts.")
-    st.divider()
+    with st.expander(f"🎯 Top pick: {w}-{l} · {units:+.2f}u"):
+        c1, c2 = st.columns(2)
+        c1.metric("Top pick record", f"{w}-{l}", f"{w / max(n, 1) * 100:.0f}% hit" if n else "no results yet", delta_color="off")
+        c2.metric("Units (1u flat)", f"{units:+.2f}u", f"ROI {units / max(n, 1) * 100:+.1f}%" if n else "", delta_color="off")
+        st_html(f"""
+        <div class='card'><div class='tbl-wrap'><table class='tbl'>
+          <tr><th>Pick</th><th>DK</th><th>Model vs DK</th><th>Edge / result</th></tr>{''.join(rows)}
+        </table></div></div>
+        """)
+        st.caption(f"The #1 Best bets pick (edge {TOP_MIN_EDGE:g}+ and model {TOP_MIN_P*100:.0f}%+, all markets), saved "
+                   "pregame and locked at the first puck drop. Graded on the final box score; ❔ means the result "
+                   "isn't available yet or the player didn't dress.")
+        if not token:
+            st.caption("⚠️ No GITHUB_TOKEN in Streamlit secrets, so picks are saved on the app server only and are lost "
+                       "when it restarts.")
 
 
 def final_for(date_str, away, home, need_p1=False):
@@ -2714,14 +2775,14 @@ def _clv_cell(x, suffix=""):
 
 
 def clv_record_section(today):
-    st_html("<div class='section'>📉 Closing line value (CLV)</div>")
     added, err = update_clv_log(today)
     if err and err != "no GITHUB_TOKEN":
         st.caption(f"Couldn't save the CLV log: {err}")
     log, _ = load_clv_log(_gh_token())
     if log.empty:
-        st.info("Nothing logged yet. Each night's top pick and Best bets candidates are saved with their price "
-                "before the first puck drop, then compared with DraftKings' last pregame price the next day.")
+        with st.expander("📉 Closing line value: nothing logged yet"):
+            st.info("Each night's top pick and Best bets candidates are saved with their price before the first "
+                    "puck drop, then compared with DraftKings' last pregame price the next day.")
         return
     key = tuple((str(r["date"]), str(r["pick"]), str(r["ref_mkt"]), str(r["away"]), str(r["home"]), str(r["side"]),
                  str(r["line"]), str(r["player"])) for _, r in log.iterrows())
@@ -2732,46 +2793,47 @@ def clv_record_section(today):
     def fmt_pct(x, nd=1, mult=100):
         return "NA" if x is None or pd.isna(x) else f"{x * mult:.{nd}f}%"
 
-    c1, c2 = st.columns(2)
-    c1.metric("Top picks: avg CLV", "NA" if s_top["avg_pts"] is None else f"{s_top['avg_pts']:+.1f} pts",
-              f"{s_top['n']} with a last pregame price · beat close {fmt_pct(s_top['beat_close'], 0)}", delta_color="off")
-    px = "NA" if s_all["avg_price_pct"] is None or pd.isna(s_all["avg_price_pct"]) else f"{s_all['avg_price_pct']:+.1f}%"
-    c2.metric("All candidates: avg CLV", "NA" if s_all["avg_pts"] is None else f"{s_all['avg_pts']:+.1f} pts",
-              f"{s_all['n']} bets · price CLV {px}", delta_color="off")
-    by_sign = "".join(
-        f"<tr><td>{b['group']}</td><td>{b['bets']}</td><td>{b['graded']}</td>"
-        f"<td><b>{fmt_pct(b['hit_rate'], 0)}</b></td></tr>" for b in s_all["by_sign"])
-    if by_sign:
+    top_clv = "NA" if s_top["avg_pts"] is None else f"{s_top['avg_pts']:+.1f} pts"
+    with st.expander(f"📉 Closing line value: top picks {top_clv} avg"):
+        c1, c2 = st.columns(2)
+        c1.metric("Top picks: avg CLV", "NA" if s_top["avg_pts"] is None else f"{s_top['avg_pts']:+.1f} pts",
+                  f"{s_top['n']} with a last pregame price · beat close {fmt_pct(s_top['beat_close'], 0)}", delta_color="off")
+        px = "NA" if s_all["avg_price_pct"] is None or pd.isna(s_all["avg_price_pct"]) else f"{s_all['avg_price_pct']:+.1f}%"
+        c2.metric("All candidates: avg CLV", "NA" if s_all["avg_pts"] is None else f"{s_all['avg_pts']:+.1f} pts",
+                  f"{s_all['n']} bets · price CLV {px}", delta_color="off")
+        by_sign = "".join(
+            f"<tr><td>{b['group']}</td><td>{b['bets']}</td><td>{b['graded']}</td>"
+            f"<td><b>{fmt_pct(b['hit_rate'], 0)}</b></td></tr>" for b in s_all["by_sign"])
+        if by_sign:
+            st_html(f"""
+            <div class='card'><div class='tbl-wrap'><table class='tbl'>
+              <tr><th>All candidates</th><th>Bets</th><th>Graded</th><th>Hit rate</th></tr>{by_sign}
+            </table></div></div>
+            """)
+        rows = ""
+        for _, r in log.sort_values(["date", "is_top"], ascending=[False, False]).head(40).iterrows():
+            res = results.get((str(r["date"]), str(r["pick"])))
+            icon = STATUS_ICON.get(res, "❔") if res else "❔"
+            top = " 🎯" if str(r["is_top"]) == "1" else ""
+            close = fmt_odds(int(float(r["close_odds"]))) if str(r["close_odds"]) not in ("", "nan") else "NA"
+            pick_px = fmt_odds(int(float(r["odds"]))) if str(r["odds"]) not in ("", "nan") else "NA"
+            imp_p = f"{float(r['imp'])*100:.0f}%" if str(r["imp"]) not in ("", "nan") else "NA"
+            imp_c = f"{float(r['close_imp'])*100:.0f}%" if str(r["close_imp"]) not in ("", "nan") else "NA"
+            rows += (f"<tr><td>{icon} <b>{r['pick']}</b>{top}<br><span class='card-sub'>{str(r['date'])[5:]} · "
+                     f"picked {r['saved_at']} · model {float(r['p'])*100:.0f}%</span></td>"
+                     f"<td>{pick_px} → {close}</td><td>{imp_p} → {imp_c}</td>"
+                     f"<td>{_clv_cell(r['clv_pts'])}<br><span class='card-sub'>{_clv_cell(r['clv_price_pct'], '%')}</span></td></tr>")
         st_html(f"""
-        <div class='card'><div class='tbl-wrap'><table class='tbl'>
-          <tr><th>All candidates</th><th>Bets</th><th>Graded</th><th>Hit rate</th></tr>{by_sign}
-        </table></div></div>
-        """)
-    rows = ""
-    for _, r in log.sort_values(["date", "is_top"], ascending=[False, False]).head(40).iterrows():
-        res = results.get((str(r["date"]), str(r["pick"])))
-        icon = STATUS_ICON.get(res, "❔") if res else "❔"
-        top = " 🎯" if str(r["is_top"]) == "1" else ""
-        close = fmt_odds(int(float(r["close_odds"]))) if str(r["close_odds"]) not in ("", "nan") else "NA"
-        pick_px = fmt_odds(int(float(r["odds"]))) if str(r["odds"]) not in ("", "nan") else "NA"
-        imp_p = f"{float(r['imp'])*100:.0f}%" if str(r["imp"]) not in ("", "nan") else "NA"
-        imp_c = f"{float(r['close_imp'])*100:.0f}%" if str(r["close_imp"]) not in ("", "nan") else "NA"
-        rows += (f"<tr><td>{icon} <b>{r['pick']}</b>{top}<br><span class='card-sub'>{str(r['date'])[5:]} · "
-                 f"picked {r['saved_at']} · model {float(r['p'])*100:.0f}%</span></td>"
-                 f"<td>{pick_px} → {close}</td><td>{imp_p} → {imp_c}</td>"
-                 f"<td>{_clv_cell(r['clv_pts'])}<br><span class='card-sub'>{_clv_cell(r['clv_price_pct'], '%')}</span></td></tr>")
-    with st.expander(f"CLV log ({len(log)} bets, 🎯 = top pick)"):
-        st_html(f"""
+        <div class='section'>CLV log ({len(log)} bets, 🎯 = top pick)</div>
         <div class='card'><div class='tbl-wrap'><table class='tbl'>
           <tr><th>Pick</th><th>Price → last</th><th>No-vig → last</th><th>CLV pts / price</th></tr>{rows}
         </table></div></div>
         """)
-    st.caption("CLV = DraftKings' last pregame no-vig chance minus the no-vig chance when the pick was saved "
-               "(positive = the market moved toward us). Price CLV = the return you'd expect if the last pregame "
-               "price is fair. The last price is the last one the site fetched (hourly, and only while someone has "
-               "the site open), so it can be a few hours before puck drop. NA = no saved feed price or the line moved. "
-               "A few dozen bets say very little: CLV and hit rates swing a lot until there are a few hundred.")
-    st.divider()
+        st.caption("CLV = DraftKings' last pregame no-vig chance minus the no-vig chance when the pick was saved "
+                   "(positive = the market moved toward us). Price CLV = the return you'd expect if the last pregame "
+                   "price is fair. The last price is the last one the site fetched (hourly, and only while someone has "
+                   "the site open), so it can be a few hours before puck drop. NA = no saved feed price or the line moved. "
+                   "A few dozen bets say very little: CLV and hit rates swing a lot until there are a few hundred.")
 
 
 with last_night_box:
@@ -2786,15 +2848,23 @@ with tab_rec:
     best_bets_record_section(est_now.date())
 
     # -- Daily top-50 player review ---------------------------------------
-    st_html("<div class='section'>📋 Daily top 50: projected points vs. actual</div>")
     last_done = max(min(slate_date, est_now.date()) - datetime.timedelta(days=1), SEASON_START)
-    review_d = st.date_input("Slate to review", value=last_done, max_value=last_done,
-                             min_value=SEASON_START, key="review_date")
+    review_d = st.session_state.get("review_date", last_done)
+    if not (SEASON_START <= review_d <= last_done):
+        review_d = last_done
+        st.session_state.pop("review_date", None)
+    top50_err = None
     try:
         top50 = daily_top_players(SEASON, review_d.isoformat())
     except Exception as exc:  # noqa: BLE001
-        top50 = pd.DataFrame()
-        st.error(f"Could not grade {review_d}: {exc}")
+        top50, top50_err = pd.DataFrame(), exc
+    top50_lbl = (f"📋 Daily top 50 ({review_d:%b %-d}): " +
+                 (f"{(top50['act_pts'] >= 1).mean()*100:.0f}% got a point" if not top50.empty else "no games"))
+    exp_top50 = st.expander(top50_lbl)
+with tab_rec, exp_top50:
+    st.date_input("Slate to review", value=review_d, max_value=last_done, min_value=SEASON_START, key="review_date")
+    if top50_err:
+        st.error(f"Could not grade {review_d}: {top50_err}")
     if top50.empty:
         st.info(f"No completed games found for {review_d}.")
     else:
@@ -2815,12 +2885,12 @@ with tab_rec:
             f"<td>{r['sog']:.1f} vs <b>{int(r['act_sog'])}</b></td></tr>"
             for i, (_, r) in enumerate(top50.iterrows(), start=1)
         )
-        with st.expander(f"All {len(top50)} players for {review_d:%b %-d}"):
-            st_html(f"""
-            <div class='card'><div class='tbl-wrap'><table class='tbl'>
-              <tr><th>#</th><th>Player</th><th>Proj pts (1+%)</th><th>Actual</th><th>SOG</th></tr>{rows}
-            </table></div></div>
-            """)
+        st_html(f"""
+        <div class='section'>All {len(top50)} players for {review_d:%b %-d}</div>
+        <div class='card'><div class='tbl-wrap'><table class='tbl'>
+          <tr><th>#</th><th>Player</th><th>Proj pts (1+%)</th><th>Actual</th><th>SOG</th></tr>{rows}
+        </table></div></div>
+        """)
 
     if st.button("Grade the last 7 slates", width="stretch", key="grade_week"):
         hist = ""
@@ -2851,21 +2921,22 @@ with tab_rec:
         "Re-projected with today's season-to-date stats, the NHL-confirmed starting goalies, and only players who "
         "dressed, so this runs a bit optimistic versus true pregame picks."
     )
-    st.divider()
-    st_html("<div class='section'>🏆 Season: team winner picks</div>")
 
 with tab_rec:
     end_d = min(slate_date, est_now.date()) - datetime.timedelta(days=1)
-    if end_d < SEASON_START:
-        st.info("No completed games yet this season.")
-    else:
+    rec, rec_err = pd.DataFrame(), None
+    if end_d >= SEASON_START:
         try:
             rec = season_record(SEASON, SEASON_START.isoformat(), end_d.isoformat())
         except Exception as exc:  # noqa: BLE001
-            rec = pd.DataFrame()
-            st.error(f"Could not build the season record: {exc}")
-        if rec.empty:
-            st.info("No completed games found.")
+            rec_err = exc
+    rec_lbl = ("🏆 Team winner picks: " + (f"{int(rec['hit'].sum())}-{len(rec) - int(rec['hit'].sum())} "
+               f"({rec['hit'].mean()*100:.0f}%)" if not rec.empty else "no games yet"))
+    with st.expander(rec_lbl):
+        if rec_err:
+            st.error(f"Could not build the season record: {rec_err}")
+        elif rec.empty:
+            st.info("No completed games yet this season." if end_d < SEASON_START else "No completed games found.")
         else:
             wins = int(rec["hit"].sum())
             c1, c2 = st.columns(2)

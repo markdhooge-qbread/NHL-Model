@@ -119,7 +119,8 @@ def test_app_runs_and_logs_clv(fake_world):
     at.run()
     assert not at.exception, [e.value for e in at.exception]
     text = " ".join(m.value for m in at.markdown)
-    assert "Closing line value" in text
+    drop_downs = [e.label for e in at.expander]
+    assert any(lbl.startswith("📉 Closing line value") for lbl in drop_downs)
     assert "Power rankings" in text and "Head to head" in text and "DAL @ STL" in text
     # tonight: candidates saved with the top pick
     assert f"picks/candidates/{today}.csv" in store
@@ -163,3 +164,26 @@ def test_bets_tab_shows_last_night(fake_world):
     assert "EDM @ TBL O 5.5" in card and "✅" in card and "+0.95u" in card
     assert "All 2 candidates: <b>2-0</b>" in card and "+1.72u" in card
     assert "Top pick season:" in card and "<b>1-0</b>" in card
+
+
+def test_simple_layout(fake_world):
+    """Four tabs; tonight's bet up top; game rows, power rankings and record details sit in drop-downs."""
+    store, today, yday = fake_world
+    at = AppTest.from_file(os.path.join(ROOT, "app.py"), default_timeout=180)
+    at.secrets["GITHUB_TOKEN"] = "test"
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert [t.label for t in at.tabs] == ["Tonight", "Games", "Props", "Record"]
+    assert any("Tonight's bet" in m.value for m in at.markdown)
+    labels = [e.label for e in at.expander]
+    assert labels[0].startswith("⚙️ Settings")
+    assert any("**DAL @ STL**" in lbl for lbl in labels) and any("**TOR @ BOS**" in lbl for lbl in labels)
+    assert "🏆 Power rankings & head to head" in labels
+    assert any(lbl.startswith("🎯 Top pick: 1-0") for lbl in labels)
+    for prefix in ("🔥 Best bets", "📋 Daily top 50", "🏆 Team winner picks"):
+        assert any(lbl.startswith(prefix) for lbl in labels), prefix
+    # all picks stay hidden until the toggle is on
+    assert not any(s.key == "bets_min_p" for s in at.slider)
+    at.toggle(key="bets_show_all").set_value(True).run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert any(s.key == "bets_min_p" for s in at.slider)
