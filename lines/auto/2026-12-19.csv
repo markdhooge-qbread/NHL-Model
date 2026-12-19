@@ -221,15 +221,15 @@ DAL@WPG,SOG,Thomas Harley,1.5,-125,-110,DK
 DAL@WPG,SOG,Viggo Bjorck,1.5,+155,-210,DK
 DAL@WPG,SOG,Wyatt Johnston,2.5,-120,-110,DK
 DAL@WPG,TOTAL,,5.5,-122,+102,ESPN
-LAK@CBJ,Goal,Adam Fantilli,0.5,+240,,DK
-LAK@CBJ,Goal,Adrian Kempe,0.5,+185,,DK
-LAK@CBJ,Goal,Alex Laferriere,0.5,+210,,DK
+LAK@CBJ,Goal,Adam Fantilli,0.5,+245,,DK
+LAK@CBJ,Goal,Adrian Kempe,0.5,+190,,DK
+LAK@CBJ,Goal,Alex Laferriere,0.5,+215,,DK
 LAK@CBJ,Goal,Alex Turcotte,0.5,+1000,,DK
 LAK@CBJ,Goal,Andre Lee,0.5,+850,,DK
-LAK@CBJ,Goal,Artemi Panarin,0.5,+190,,DK
+LAK@CBJ,Goal,Artemi Panarin,0.5,+175,,DK
 LAK@CBJ,Goal,Brandt Clarke,0.5,+750,,DK
-LAK@CBJ,Goal,Brian Dumoulin,0.5,+1600,,DK
-LAK@CBJ,Goal,Charlie Coyle,0.5,+245,,DK
+LAK@CBJ,Goal,Brian Dumoulin,0.5,+1700,,DK
+LAK@CBJ,Goal,Charlie Coyle,0.5,+240,,DK
 LAK@CBJ,Goal,Cole Sillinger,0.5,+650,,DK
 LAK@CBJ,Goal,Damon Severson,0.5,+900,,DK
 LAK@CBJ,Goal,Dante Fabbro,0.5,+1700,,DK
@@ -245,7 +245,7 @@ LAK@CBJ,Goal,Jake Christiansen,0.5,+2200,,DK
 LAK@CBJ,Goal,Joel Armia,0.5,+600,,DK
 LAK@CBJ,Goal,Joel Edmundson,0.5,+2000,,DK
 LAK@CBJ,Goal,Kent Johnson,0.5,+230,,DK
-LAK@CBJ,Goal,Kevin Fiala,0.5,+295,,DK
+LAK@CBJ,Goal,Kevin Fiala,0.5,+300,,DK
 LAK@CBJ,Goal,Luca Del Bel Belluz,0.5,+330,,DK
 LAK@CBJ,Goal,Mats Zuccarello,0.5,+425,,DK
 LAK@CBJ,Goal,Matthew Knies,0.5,+210,,DK
@@ -277,9 +277,9 @@ LAK@CBJ,Pts,Trevor Moore,0.5,+180,-245,DK
 LAK@CBJ,Pts,Valeri Nichushkin,0.5,+110,-145,DK
 LAK@CBJ,Pts,Zach Werenski,0.5,-210,+155,DK
 LAK@CBJ,SOG,Adam Fantilli,2.5,+115,-155,DK
-LAK@CBJ,SOG,Adrian Kempe,2.5,-125,-105,DK
+LAK@CBJ,SOG,Adrian Kempe,2.5,-120,-110,DK
 LAK@CBJ,SOG,Alex Laferriere,2.5,-155,+115,DK
-LAK@CBJ,SOG,Artemi Panarin,2.5,-130,-105,DK
+LAK@CBJ,SOG,Artemi Panarin,2.5,-140,+100,DK
 LAK@CBJ,SOG,Brandt Clarke,1.5,-140,+100,DK
 LAK@CBJ,SOG,Charlie Coyle,1.5,-175,+130,DK
 LAK@CBJ,SOG,Kent Johnson,2.5,+140,-190,DK
@@ -288,7 +288,7 @@ LAK@CBJ,SOG,Matthew Knies,1.5,-165,+125,DK
 LAK@CBJ,SOG,Quinton Byfield,2.5,+125,-170,DK
 LAK@CBJ,SOG,Trevor Moore,1.5,-125,-110,DK
 LAK@CBJ,SOG,Valeri Nichushkin,1.5,-150,+110,DK
-LAK@CBJ,SOG,Zach Werenski,2.5,-175,+130,DK
+LAK@CBJ,SOG,Zach Werenski,3.5,+130,-175,DK
 LAK@CBJ,TOTAL,,5.5,-125,+105,ESPN
 MTL@MIN,Goal,Adam Engstrom,0.5,+1600,,DK
 MTL@MIN,Goal,Alex Newhook,0.5,+400,,DK
@@ -356,53 +356,53 @@ MTL@MIN,SOG,Noah Dobson,1.5,-135,+100,DK
 MTL@MIN,SOG,Quinn Hughes,2.5,+110,-150,DK
 MTL@MIN,SOG,Ryan Hartman,1.5,-135,+100,DK
 MTL@MIN,TOTAL,,5.5,-135,+114,ESPN
-SJS@VAN,Goal,Alexander Wennberg,0.5,+330,,DK
+SJS@VAN,Goal,Alexander Wennberg,0.5,+310,,DK
 SJS@VAN,Goal,Barclay Goodrow,0.5,+1000,,DK
 SJS@VAN,Goal,Brendan Gallagher,0.5,+650,,DK
 SJS@VAN,Goal,Brock Boeser,0.5,+195,,DK
 SJS@VAN,Goal,Chase Wouters,0.5,+800,,DK
 SJS@VAN,Goal,Cole Reinhardt,0.5,+700,,DK
 SJS@VAN,Goal,Collin Graf,0.5,+450,,DK
-SJS@VAN,Goal,Darnell Nurse,0.5,+1400,,DK
+SJS@VAN,Goal,Darnell Nurse,0.5,+1500,,DK
 SJS@VAN,Goal,Dmitry Orlov,0.5,+850,,DK
 SJS@VAN,Goal,Drew O'Connor,0.5,+330,,DK
-SJS@VAN,Goal,Elias N. Pettersson,0.5,+1200,,DK
+SJS@VAN,Goal,Elias N. Pettersson,0.5,+1100,,DK
 SJS@VAN,Goal,Filip Hronek,0.5,+650,,DK
 SJS@VAN,Goal,Ivar Stenberg,0.5,+185,,DK
 SJS@VAN,Goal,Jacob Quillan,0.5,+950,,DK
 SJS@VAN,Goal,Jacob Trouba,0.5,+1000,,DK
-SJS@VAN,Goal,Jamie Oleksiak,0.5,+1500,,DK
+SJS@VAN,Goal,Jamie Oleksiak,0.5,+1600,,DK
 SJS@VAN,Goal,Jonathan Lekkerimaki,0.5,+165,,DK
-SJS@VAN,Goal,Kiefer Sherwood,0.5,+350,,DK
+SJS@VAN,Goal,Kiefer Sherwood,0.5,+360,,DK
 SJS@VAN,Goal,Kirill Kudryavtsev,0.5,+800,,DK
 SJS@VAN,Goal,Liam Ohgren,0.5,+245,,DK
-SJS@VAN,Goal,Linus Karlsson,0.5,+330,,DK
-SJS@VAN,Goal,Luca Cagnoni,0.5,+550,,DK
-SJS@VAN,Goal,Luke Schenn,0.5,+1600,,DK
-SJS@VAN,Goal,Macklin Celebrini,0.5,-115,,DK
-SJS@VAN,Goal,Marco Rossi,0.5,+180,,DK
-SJS@VAN,Goal,Mason Marchment,0.5,+250,,DK
+SJS@VAN,Goal,Linus Karlsson,0.5,+320,,DK
+SJS@VAN,Goal,Luca Cagnoni,0.5,+600,,DK
+SJS@VAN,Goal,Luke Schenn,0.5,+1700,,DK
+SJS@VAN,Goal,Macklin Celebrini,0.5,-120,,DK
+SJS@VAN,Goal,Marco Rossi,0.5,+175,,DK
+SJS@VAN,Goal,Mason Marchment,0.5,+245,,DK
 SJS@VAN,Goal,Michael Kesselring,0.5,+1200,,DK
-SJS@VAN,Goal,Michael Misa,0.5,+370,,DK
-SJS@VAN,Goal,Paul Cotter,0.5,+475,,DK
-SJS@VAN,Goal,Sam Dickinson,0.5,+1000,,DK
+SJS@VAN,Goal,Michael Misa,0.5,+360,,DK
+SJS@VAN,Goal,Paul Cotter,0.5,+450,,DK
+SJS@VAN,Goal,Sam Dickinson,0.5,+1100,,DK
 SJS@VAN,Goal,Tom Willander,0.5,+850,,DK
 SJS@VAN,Goal,Ty Dellandrea,0.5,+900,,DK
-SJS@VAN,Goal,Ty Mueller,0.5,+600,,DK
-SJS@VAN,Goal,Tyler Toffoli,0.5,+235,,DK
-SJS@VAN,Goal,Will Smith,0.5,+185,,DK
+SJS@VAN,Goal,Ty Mueller,0.5,+650,,DK
+SJS@VAN,Goal,Tyler Toffoli,0.5,+230,,DK
+SJS@VAN,Goal,Will Smith,0.5,+180,,DK
 SJS@VAN,Goal,Zack Ostapchuk,0.5,+800,,DK
 SJS@VAN,ML,SJS,,-162,,ESPN
 SJS@VAN,ML,VAN,,+136,,ESPN
 SJS@VAN,PL,SJS,-1.5,+142,,ESPN
 SJS@VAN,PL,VAN,1.5,-170,,ESPN
-SJS@VAN,Pts,Alexander Wennberg,0.5,-130,-105,DK
+SJS@VAN,Pts,Alexander Wennberg,0.5,-135,+100,DK
 SJS@VAN,Pts,Brock Boeser,0.5,-215,+160,DK
 SJS@VAN,Pts,Collin Graf,0.5,+180,-245,DK
 SJS@VAN,Pts,Dmitry Orlov,0.5,+155,-215,DK
 SJS@VAN,Pts,Filip Hronek,0.5,-140,+105,DK
 SJS@VAN,Pts,Ivar Stenberg,0.5,-165,+125,DK
-SJS@VAN,Pts,Jonathan Lekkerimaki,0.5,-150,+110,DK
+SJS@VAN,Pts,Jonathan Lekkerimaki,0.5,-145,+110,DK
 SJS@VAN,Pts,Kiefer Sherwood,0.5,+125,-170,DK
 SJS@VAN,Pts,Kirill Kudryavtsev,0.5,+185,-255,DK
 SJS@VAN,Pts,Liam Ohgren,0.5,-115,-120,DK
@@ -414,18 +414,18 @@ SJS@VAN,Pts,Michael Misa,0.5,+130,-175,DK
 SJS@VAN,Pts,Tyler Toffoli,0.5,-110,-125,DK
 SJS@VAN,Pts,Will Smith,0.5,-175,+130,DK
 SJS@VAN,SOG,Alexander Wennberg,1.5,+100,-140,DK
-SJS@VAN,SOG,Brock Boeser,2.5,+120,-165,DK
+SJS@VAN,SOG,Brock Boeser,2.5,+115,-155,DK
 SJS@VAN,SOG,Darnell Nurse,1.5,-105,-130,DK
-SJS@VAN,SOG,Filip Hronek,1.5,-140,+105,DK
+SJS@VAN,SOG,Filip Hronek,1.5,-150,+110,DK
 SJS@VAN,SOG,Ivar Stenberg,1.5,-175,+130,DK
 SJS@VAN,SOG,Jacob Trouba,1.5,+115,-155,DK
-SJS@VAN,SOG,Jonathan Lekkerimaki,1.5,-165,+120,DK
+SJS@VAN,SOG,Jonathan Lekkerimaki,1.5,-175,+125,DK
 SJS@VAN,SOG,Kiefer Sherwood,1.5,-140,+105,DK
-SJS@VAN,SOG,Liam Ohgren,2.5,+130,-175,DK
-SJS@VAN,SOG,Linus Karlsson,1.5,-140,+100,DK
+SJS@VAN,SOG,Liam Ohgren,2.5,+120,-160,DK
+SJS@VAN,SOG,Linus Karlsson,1.5,-150,+110,DK
 SJS@VAN,SOG,Luca Cagnoni,1.5,-115,-120,DK
 SJS@VAN,SOG,Macklin Celebrini,3.5,-115,-115,DK
-SJS@VAN,SOG,Marco Rossi,1.5,-135,+100,DK
+SJS@VAN,SOG,Marco Rossi,1.5,-145,+110,DK
 SJS@VAN,SOG,Mason Marchment,1.5,-130,-105,DK
 SJS@VAN,SOG,Michael Kesselring,1.5,-110,-125,DK
 SJS@VAN,SOG,Tyler Toffoli,1.5,-165,+120,DK
@@ -587,18 +587,18 @@ TBL@TOR,SOG,Sam O'Reilly,1.5,+110,-145,DK
 TBL@TOR,SOG,William Nylander,1.5,-170,+125,DK
 TBL@TOR,TOTAL,,6.5,+110,-130,ESPN
 UTA@EDM,Goal,Alex Formenton,0.5,+1000,,DK
-UTA@EDM,Goal,Anders Lee,0.5,+400,,DK
+UTA@EDM,Goal,Anders Lee,0.5,+390,,DK
 UTA@EDM,Goal,Andrew Peeke,0.5,+1300,,DK
 UTA@EDM,Goal,Barrett Hayton,0.5,+550,,DK
 UTA@EDM,Goal,Clayton Keller,0.5,+225,,DK
 UTA@EDM,Goal,Colton Dach,0.5,+650,,DK
-UTA@EDM,Goal,Connor McDavid,0.5,+110,,DK
-UTA@EDM,Goal,Connor Murphy,0.5,+2000,,DK
+UTA@EDM,Goal,Connor McDavid,0.5,+115,,DK
+UTA@EDM,Goal,Connor Murphy,0.5,+1900,,DK
 UTA@EDM,Goal,Dmitri Simashev,0.5,+900,,DK
 UTA@EDM,Goal,Dylan Guenther,0.5,+190,,DK
 UTA@EDM,Goal,Evan Bouchard,0.5,+330,,DK
 UTA@EDM,Goal,Jack McBain,0.5,+700,,DK
-UTA@EDM,Goal,Jake Walman,0.5,+1400,,DK
+UTA@EDM,Goal,Jake Walman,0.5,+1500,,DK
 UTA@EDM,Goal,Jason Dickinson,0.5,+800,,DK
 UTA@EDM,Goal,John Marino,0.5,+1300,,DK
 UTA@EDM,Goal,Justin Brazeau,0.5,+500,,DK
@@ -613,17 +613,17 @@ UTA@EDM,Goal,Mathieu Joseph,0.5,+1000,,DK
 UTA@EDM,Goal,Matt Savoie,0.5,+650,,DK
 UTA@EDM,Goal,Mattias Ekholm,0.5,+1100,,DK
 UTA@EDM,Goal,Mikhail Sergachev,0.5,+550,,DK
-UTA@EDM,Goal,Nate Schmidt,0.5,+2200,,DK
+UTA@EDM,Goal,Nate Schmidt,0.5,+2000,,DK
 UTA@EDM,Goal,Nick Schmaltz,0.5,+190,,DK
 UTA@EDM,Goal,Owen Michaels,0.5,+1200,,DK
 UTA@EDM,Goal,Ryan Nugent-Hopkins,0.5,+330,,DK
-UTA@EDM,Goal,Ryan Shea,0.5,+1700,,DK
-UTA@EDM,Goal,Shakir Mukhamadullin,0.5,+2200,,DK
+UTA@EDM,Goal,Ryan Shea,0.5,+1800,,DK
+UTA@EDM,Goal,Shakir Mukhamadullin,0.5,+2000,,DK
 UTA@EDM,Goal,Vasily Podkolzin,0.5,+285,,DK
 UTA@EDM,Goal,Vincent Trocheck,0.5,+330,,DK
 UTA@EDM,Goal,Yegor Borikov,0.5,+800,,DK
-UTA@EDM,ML,EDM,,-120,,ESPN
-UTA@EDM,ML,UTA,,+100,,ESPN
+UTA@EDM,ML,EDM,,-115,,ESPN
+UTA@EDM,ML,UTA,,-105,,ESPN
 UTA@EDM,PL,EDM,-1.5,+200,,ESPN
 UTA@EDM,PL,UTA,1.5,-245,,ESPN
 UTA@EDM,Pts,Anders Lee,0.5,+155,-215,DK
@@ -631,7 +631,7 @@ UTA@EDM,Pts,Barrett Hayton,0.5,+200,-275,DK
 UTA@EDM,Pts,Clayton Keller,0.5,-205,+150,DK
 UTA@EDM,Pts,Connor McDavid,1.5,-120,-115,DK
 UTA@EDM,Pts,Dylan Guenther,0.5,-150,+110,DK
-UTA@EDM,Pts,Evan Bouchard,1.5,+170,-230,DK
+UTA@EDM,Pts,Evan Bouchard,1.5,+175,-240,DK
 UTA@EDM,Pts,Kasperi Kapanen,0.5,+165,-225,DK
 UTA@EDM,Pts,Leon Draisaitl,1.5,-105,-125,DK
 UTA@EDM,Pts,Logan Cooley,0.5,-180,+135,DK
@@ -639,11 +639,11 @@ UTA@EDM,Pts,MacKenzie Weegar,0.5,+230,-320,DK
 UTA@EDM,Pts,Mattias Ekholm,0.5,+190,-265,DK
 UTA@EDM,Pts,Mikhail Sergachev,0.5,-135,+100,DK
 UTA@EDM,Pts,Nick Schmaltz,0.5,-155,+115,DK
-UTA@EDM,Pts,Ryan Nugent-Hopkins,0.5,-120,-115,DK
+UTA@EDM,Pts,Ryan Nugent-Hopkins,0.5,-115,-120,DK
 UTA@EDM,Pts,Vasily Podkolzin,0.5,+115,-155,DK
 UTA@EDM,Pts,Vincent Trocheck,0.5,-105,-130,DK
 UTA@EDM,SOG,Anders Lee,1.5,-145,+105,DK
-UTA@EDM,SOG,Barrett Hayton,1.5,-120,-115,DK
+UTA@EDM,SOG,Barrett Hayton,1.5,-125,-110,DK
 UTA@EDM,SOG,Clayton Keller,2.5,+130,-175,DK
 UTA@EDM,SOG,Colton Dach,1.5,+135,-180,DK
 UTA@EDM,SOG,Connor McDavid,2.5,-150,+110,DK
