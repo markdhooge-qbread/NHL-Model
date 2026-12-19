@@ -2174,6 +2174,7 @@ def maybe_snapshot_top_pick(values, games, date_str, now):
 
 
 with tab_bets:
+    last_night_box = st.container()
     if "bet_overrides" not in st.session_state:
         st.session_state.bet_overrides = {}
     bet_overrides = st.session_state.bet_overrides
@@ -2554,18 +2555,9 @@ def best_bets_record_section(today):
     st.divider()
 
 
-def top_pick_record_section(today):
-    st_html("<div class='section'>🎯 Top pick of the night (saved pregame)</div>")
-    token = _gh_token()
-    picks, _ = load_top_picks(token)
-    if picks.empty:
-        st.info("No top picks saved yet. The site saves the #1 best bet each day when it's opened before the "
-                "first puck drop, then locks it at puck drop.")
-        if not token:
-            st.caption("Add a GITHUB_TOKEN (contents: read & write on this repo) to Streamlit secrets so saved picks "
-                       "survive app restarts.")
-        return
-    rows, w, l, units = [], 0, 0, 0.0
+def graded_top_picks(picks, today):
+    """[(row, result, units)] for saved top picks, newest first. Result is 'pregame' for today or later."""
+    out = []
     for _, r in picks.sort_values("date", ascending=False).iterrows():
         res = "pregame" if r["date"] >= today.isoformat() else "na"
         if r["date"] <= today.isoformat():
@@ -2577,9 +2569,79 @@ def top_pick_record_section(today):
             except Exception:  # noqa: BLE001
                 pass
         u = units_won(int(r["odds"]), res) if res in ("hit", "miss", "push") else 0.0
-        w += res == "hit"
-        l += res == "miss"
-        units += u
+        out.append((r, res, u))
+    return out
+
+
+def top_pick_totals(graded):
+    """(wins, losses, units) over graded top picks."""
+    w = sum(res == "hit" for _, res, _ in graded)
+    l = sum(res == "miss" for _, res, _ in graded)
+    return w, l, sum(u for _, _, u in graded)
+
+
+def last_night_card(today):
+    """Bets tab header: the most recent finished night's top pick result, that night's candidates record,
+    and the season top-pick record. Same grading as the Record tab."""
+    token = _gh_token()
+    picks, _ = load_top_picks(token)
+    past = picks[picks["date"] < today.isoformat()] if not picks.empty else picks
+    if past.empty:
+        return
+    graded = graded_top_picks(past, today)
+    r, res, u = graded[0]
+    night = str(r["date"])
+    w, l, units = top_pick_totals(graded)
+    label = "Last night" if night == (today - datetime.timedelta(days=1)).isoformat() else \
+        datetime.date.fromisoformat(night).strftime("%a %b %-d")
+    res_txt = f"{u:+.2f}u" if res in ("hit", "miss", "push") else "result not in yet"
+
+    night_line = ""
+    cands, _ = load_candidates(token, night)
+    if not cands.empty:
+        key = tuple((str(c["date"]), str(c["pick"]), str(c["ref_mkt"]), str(c["away"]), str(c["home"]),
+                     str(c["side"]), str(c["line"]), str(c["player"])) for _, c in cands.iterrows())
+        results = grade_log_rows(key)
+        cw = cl = cp = 0
+        cu = 0.0
+        for _, c in cands.iterrows():
+            cres = results.get((str(c["date"]), str(c["pick"])))
+            if cres in ("hit", "miss", "push"):
+                cw += cres == "hit"
+                cl += cres == "miss"
+                cp += cres == "push"
+                cu += units_won(int(float(c["odds"])), cres)
+        if cw + cl + cp:
+            night_line = (f"All {len(cands)} candidates: <b>{cw}-{cl}" + (f"-{cp}" if cp else "") +
+                          f"</b> · {cu:+.2f}u" + (f" ({cw + cl + cp} graded)" if cw + cl + cp < len(cands) else ""))
+        else:
+            night_line = f"All {len(cands)} candidates: not graded yet"
+
+    st_html(f"""
+    <div class='card'>
+      <div class='section'>🌙 {label}: {STATUS_ICON.get(res, '❔')} {r['pick']} {fmt_odds(int(r['odds']))}
+        <b>{res_txt}</b></div>
+      <div class='card-sub'>{night_line + ' &nbsp;|&nbsp; ' if night_line else ''}Top pick season:
+        <b>{w}-{l}</b> · {units:+.2f}u</div>
+    </div>
+    """)
+
+
+def top_pick_record_section(today):
+    st_html("<div class='section'>🎯 Top pick of the night (saved pregame)</div>")
+    token = _gh_token()
+    picks, _ = load_top_picks(token)
+    if picks.empty:
+        st.info("No top picks saved yet. The site saves the #1 best bet each day when it's opened before the "
+                "first puck drop, then locks it at puck drop.")
+        if not token:
+            st.caption("Add a GITHUB_TOKEN (contents: read & write on this repo) to Streamlit secrets so saved picks "
+                       "survive app restarts.")
+        return
+    graded = graded_top_picks(picks, today)
+    w, l, units = top_pick_totals(graded)
+    rows = []
+    for r, res, u in graded:
         rows.append(f"<tr><td>{STATUS_ICON.get(res, '❔')} <b>{r['pick']}</b><br>"
                     f"<span class='card-sub'>{r['date'][5:]} · saved {r['saved_at']}</span></td>"
                     f"<td>{fmt_odds(int(r['odds']))}</td><td>{float(r['p'])*100:.0f}% "
@@ -2711,6 +2773,12 @@ def clv_record_section(today):
                "A few dozen bets say very little: CLV and hit rates swing a lot until there are a few hundred.")
     st.divider()
 
+
+with last_night_box:
+    try:
+        last_night_card(est_now.date())
+    except Exception:  # noqa: BLE001
+        pass
 
 with tab_rec:
     top_pick_record_section(est_now.date())
