@@ -146,3 +146,20 @@ def test_scheduled_visit_saves_lines_and_pick(fake_world):
     text = snapshot_site.report(at, "test", "markdhooge-qbread/NHL-Model", today)
     assert f"lines/auto/{today}.csv: 2 games" in text
     assert "Top pick: none" not in text and "candidates" in text
+
+
+def test_bets_tab_shows_last_night(fake_world):
+    """The Bets tab opens with last night's top pick result, that night's candidates record and the season record."""
+    store, today, yday = fake_world
+    store[f"picks/candidates/{yday}.csv"] = (
+        "date,saved_at,is_top,pick,market,game,ref_mkt,away,home,side,line,player,odds,other_odds,imp,p,edge\n"
+        f"{yday},12:00 ET,1,EDM @ TBL O 5.5,Total,EDM @ TBL,TOT,EDM,TBL,Over,5.5,,-105,-115,0.5,0.58,8.0\n"
+        f"{yday},12:00 ET,0,EDM ML,ML,EDM @ TBL,ML,EDM,TBL,EDM,,,-130,110,0.55,0.62,7.0\n")
+    at = AppTest.from_file(os.path.join(ROOT, "app.py"), default_timeout=180)
+    at.secrets["GITHUB_TOKEN"] = "test"
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    card = next(m.value for m in at.markdown if "Last night" in m.value)
+    assert "EDM @ TBL O 5.5" in card and "✅" in card and "+0.95u" in card
+    assert "All 2 candidates: <b>2-0</b>" in card and "+1.72u" in card
+    assert "Top pick season:" in card and "<b>1-0</b>" in card
