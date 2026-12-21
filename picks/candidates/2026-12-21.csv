@@ -1,0 +1,49 @@
+date,saved_at,is_top,pick,market,game,ref_mkt,away,home,side,line,player,odds,other_odds,imp,p,edge
+2026-12-21,02:25 ET,1,Alex Ovechkin (WSH) U 2.5 SOG,SOG,WSH @ TOR,SOG,WSH,TOR,Under,2.5,Alex Ovechkin,-185,135,0.604,0.7903,18.62
+2026-12-21,02:25 ET,0,Jack Roslovic (TOR) O 1.5 SOG,SOG,WSH @ TOR,SOG,WSH,TOR,Over,1.5,Jack Roslovic,-125,-110,0.5147,0.6984,18.37
+2026-12-21,02:25 ET,0,Jimmy Snuggerud (STL) U 0.5 Pts,Pts,STL @ FLA,Pts,STL,FLA,Under,0.5,Jimmy Snuggerud,110,-150,0.4425,0.6154,17.3
+2026-12-21,02:25 ET,0,Porter Martone (PHI) U 1.5 SOG,SOG,CBJ @ PHI,SOG,CBJ,PHI,Under,1.5,Porter Martone,140,-185,0.3909,0.5423,15.13
+2026-12-21,02:25 ET,0,Noah Cates (PHI) U 1.5 SOG,SOG,CBJ @ PHI,SOG,CBJ,PHI,Under,1.5,Noah Cates,-145,105,0.5482,0.6961,14.79
+2026-12-21,02:25 ET,0,Matvei Michkov (PHI) U 0.5 Pts,Pts,CBJ @ PHI,Pts,CBJ,PHI,Under,0.5,Matvei Michkov,110,-150,0.4425,0.582,13.95
+2026-12-21,02:25 ET,0,Robert Thomas (STL) U 1.5 SOG,SOG,STL @ FLA,SOG,STL,FLA,Under,1.5,Robert Thomas,-150,110,0.5575,0.6838,12.62
+2026-12-21,02:25 ET,0,Jimmy Snuggerud (STL) U 2.5 SOG,SOG,STL @ FLA,SOG,STL,FLA,Under,2.5,Jimmy Snuggerud,-140,105,0.5446,0.6666,12.2
+2026-12-21,02:25 ET,0,Jordan Kyrou (WSH) U 1.5 SOG,SOG,WSH @ TOR,SOG,WSH,TOR,Under,1.5,Jordan Kyrou,115,-155,0.4335,0.5468,11.33
+2026-12-21,02:25 ET,0,John Tavares (TOR) O 1.5 SOG,SOG,WSH @ TOR,SOG,WSH,TOR,Over,1.5,John Tavares,-140,105,0.5446,0.6553,11.07
+2026-12-21,02:25 ET,0,UTA @ VAN O 6.5,Total,UTA @ VAN,TOT,UTA,VAN,Over,6.5,,-105,-115,0.4892,0.5966,10.74
+2026-12-21,02:25 ET,0,Ilya Protas (WSH) U 0.5 Pts,Pts,WSH @ TOR,Pts,WSH,TOR,Under,0.5,Ilya Protas,-120,-115,0.5049,0.6079,10.31
+2026-12-21,02:25 ET,0,Connor McMichael (STL) U 1.5 SOG,SOG,STL @ FLA,SOG,STL,FLA,Under,1.5,Connor McMichael,-135,100,0.5347,0.6351,10.05
+2026-12-21,02:25 ET,0,Mason McTavish (STL) U 0.5 Pts,Pts,STL @ FLA,Pts,STL,FLA,Under,0.5,Mason McTavish,-125,-105,0.5203,0.6192,9.89
+2026-12-21,02:25 ET,0,Pierre-Luc Dubois (WSH) U 1.5 SOG,SOG,WSH @ TOR,SOG,WSH,TOR,Under,1.5,Pierre-Luc Dubois,-110,-125,0.4853,0.5801,9.48
+2026-12-21,02:25 ET,0,Cole Hutson (WSH) U 0.5 Pts,Pts,WSH @ TOR,Pts,WSH,TOR,Under,0.5,Cole Hutson,130,-180,0.4035,0.4964,9.3
+2026-12-21,02:25 ET,0,CAR ML (CAR @ VGK),ML,CAR @ VGK,ML,CAR,VGK,CAR,,,-162,136,0.5934,0.6863,9.29
+2026-12-21,02:25 ET,0,Trevor Zegras (PHI) U 0.5 Pts,Pts,CBJ @ PHI,Pts,CBJ,PHI,Under,0.5,Trevor Zegras,-110,-120,0.4899,0.5799,9.0
+2026-12-21,02:25 ET,0,Matvei Michkov (PHI) U 1.5 SOG,SOG,CBJ @ PHI,SOG,CBJ,PHI,Under,1.5,Matvei Michkov,110,-150,0.4425,0.529,8.65
+2026-12-21,02:25 ET,0,Pierre-Luc Dubois (WSH) U 0.5 Pts,Pts,WSH @ TOR,Pts,WSH,TOR,Under,0.5,Pierre-Luc Dubois,-120,-115,0.5049,0.5829,7.8
+2026-12-21,02:25 ET,0,Noah Cates (PHI) U 0.5 Pts,Pts,CBJ @ PHI,Pts,CBJ,PHI,Under,0.5,Noah Cates,-180,130,0.5965,0.6723,7.58
+2026-12-21,02:25 ET,0,Tyson Foerster (PHI) U 0.5 Pts,Pts,CBJ @ PHI,Pts,CBJ,PHI,Under,0.5,Tyson Foerster,-145,105,0.5482,0.6208,7.27
+2026-12-21,02:25 ET,0,Kirill Marchenko (TOR) U 0.5 Pts,Pts,WSH @ TOR,Pts,WSH,TOR,Under,0.5,Kirill Marchenko,110,-145,0.4459,0.5139,6.81
+2026-12-21,02:25 ET,0,STL @ FLA U 6.5,Total,STL @ FLA,TOT,STL,FLA,Under,6.5,,-120,100,0.5217,0.588,6.63
+2026-12-21,02:25 ET,0,Alex Tuch (WSH) U 2.5 SOG,SOG,WSH @ TOR,SOG,WSH,TOR,Under,2.5,Alex Tuch,-115,-120,0.4951,0.5609,6.58
+2026-12-21,02:25 ET,0,Gavin McKenna (TOR) U 0.5 Pts,Pts,WSH @ TOR,Pts,WSH,TOR,Under,0.5,Gavin McKenna,-135,100,0.5347,0.5974,6.28
+2026-12-21,02:25 ET,0,Jake Neighbours (STL) U 1.5 SOG,SOG,STL @ FLA,SOG,STL,FLA,Under,1.5,Jake Neighbours,-115,-115,0.5,0.5618,6.18
+2026-12-21,02:25 ET,0,Linus Karlsson (VAN) O 1.5 SOG,SOG,UTA @ VAN,SOG,UTA,VAN,Over,1.5,Linus Karlsson,110,,0.4762,0.538,6.18
+2026-12-21,02:25 ET,0,Jake Neighbours (STL) U 0.5 Pts,Pts,STL @ FLA,Pts,STL,FLA,Under,0.5,Jake Neighbours,-115,-115,0.5,0.561,6.1
+2026-12-21,02:25 ET,0,Dylan Strome (WSH) O 0.5 Pts,Pts,WSH @ TOR,Pts,WSH,TOR,Over,0.5,Dylan Strome,100,-135,0.4653,0.5257,6.04
+2026-12-21,02:25 ET,0,William Nylander (TOR) U 0.5 Pts,Pts,WSH @ TOR,Pts,WSH,TOR,Under,0.5,William Nylander,100,-135,0.4653,0.5258,6.04
+2026-12-21,02:25 ET,0,Darren Raddysh (TOR) O 2.5 SOG,SOG,WSH @ TOR,SOG,WSH,TOR,Over,2.5,Darren Raddysh,115,-155,0.4335,0.4924,5.89
+2026-12-21,02:25 ET,0,Kirill Marchenko (TOR) O 1.5 SOG,SOG,WSH @ TOR,SOG,WSH,TOR,Over,1.5,Kirill Marchenko,-190,140,0.6113,0.6689,5.77
+2026-12-21,02:25 ET,0,Travis Konecny (PHI) U 0.5 Pts,Pts,CBJ @ PHI,Pts,CBJ,PHI,Under,0.5,Travis Konecny,-110,-120,0.4899,0.5454,5.55
+2026-12-21,02:25 ET,0,Auston Matthews (TOR) U 0.5 Pts,Pts,WSH @ TOR,Pts,WSH,TOR,Under,0.5,Auston Matthews,175,-235,0.3414,0.3927,5.13
+2026-12-21,02:25 ET,0,Jordan Kyrou (WSH) U 0.5 Pts,Pts,WSH @ TOR,Pts,WSH,TOR,Under,0.5,Jordan Kyrou,-130,-105,0.5246,0.5745,4.99
+2026-12-21,02:25 ET,0,Travis Konecny (PHI) O 1.5 SOG,SOG,CBJ @ PHI,SOG,CBJ,PHI,Over,1.5,Travis Konecny,-155,115,0.5665,0.6144,4.78
+2026-12-21,02:25 ET,0,Porter Martone (PHI) U 0.5 Pts,Pts,CBJ @ PHI,Pts,CBJ,PHI,Under,0.5,Porter Martone,-170,125,0.5862,0.6326,4.64
+2026-12-21,02:25 ET,0,Jack Roslovic (TOR) O 0.5 Pts,Pts,WSH @ TOR,Pts,WSH,TOR,Over,0.5,Jack Roslovic,115,-160,0.4305,0.4762,4.58
+2026-12-21,02:25 ET,0,Gavin McKenna (TOR) U 1.5 SOG,SOG,WSH @ TOR,SOG,WSH,TOR,Under,1.5,Gavin McKenna,-125,-110,0.5147,0.5585,4.38
+2026-12-21,02:25 ET,0,Tyson Foerster (PHI) O 1.5 SOG,SOG,CBJ @ PHI,SOG,CBJ,PHI,Over,1.5,Tyson Foerster,-160,120,0.5752,0.6169,4.17
+2026-12-21,02:25 ET,0,UTA ML (UTA @ VAN),ML,UTA @ VAN,ML,UTA,VAN,UTA,,,-278,225,0.705,0.7462,4.12
+2026-12-21,02:25 ET,0,John Tavares (TOR) O 0.5 Pts,Pts,WSH @ TOR,Pts,WSH,TOR,Over,0.5,John Tavares,110,-145,0.4459,0.487,4.11
+2026-12-21,02:25 ET,0,Cole Hutson (WSH) U 2.5 SOG,SOG,WSH @ TOR,SOG,WSH,TOR,Under,2.5,Cole Hutson,-140,100,0.5385,0.5764,3.79
+2026-12-21,02:25 ET,0,Dylan Strome (WSH) O 1.5 SOG,SOG,WSH @ TOR,SOG,WSH,TOR,Over,1.5,Dylan Strome,-125,-110,0.5147,0.549,3.43
+2026-12-21,02:25 ET,0,Philip Broberg (STL) U 0.5 Pts,Pts,STL @ FLA,Pts,STL,FLA,Under,0.5,Philip Broberg,-155,115,0.5665,0.599,3.25
+2026-12-21,02:25 ET,0,STL ML (STL @ FLA),ML,STL @ FLA,ML,STL,FLA,STL,,,170,-205,0.3553,0.3871,3.18
+2026-12-21,02:25 ET,0,Denver Barkey (PHI) O 0.5 Pts,Pts,CBJ @ PHI,Pts,CBJ,PHI,Over,0.5,Denver Barkey,105,-140,0.4554,0.4868,3.14
