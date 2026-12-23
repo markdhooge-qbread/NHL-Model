@@ -1,23 +1,24 @@
 # Graded picks
 
-Updated 2026-12-22. 1 unit flat at the saved DK price. Graded on NHL box scores.
+Updated 2026-12-23. 1 unit flat at the saved DK price. Graded on NHL box scores.
 
 | Group | Record | Hit % | Units | Bets |
 |---|---|---|---|---|
-| Top pick | 4-6 | 40% | -2.81u | 10 |
-| All Best bets candidates | 512-529 | 49% | -107.29u | 1041 |
+| Top pick | 5-6 | 45% | -2.21u | 11 |
+| All Best bets candidates | 650-641 | 50% | -108.57u | 1291 |
 | Goal | 0-1 | 0% | -1.00u | 1 |
-| ML | 22-19 | 54% | -1.72u | 41 |
-| Pts | 246-255 | 49% | -50.96u | 501 |
-| SOG | 222-228 | 49% | -48.23u | 450 |
-| Total | 22-26 | 46% | -5.38u | 48 |
-| Totals: Overs | 5-9 | 36% | -4.40u | 14 |
-| Totals: Unders | 17-17 | 50% | -0.98u | 34 |
+| ML | 24-22 | 52% | -3.33u | 46 |
+| Pts | 314-307 | 51% | -46.03u | 621 |
+| SOG | 287-282 | 50% | -52.41u | 569 |
+| Total | 25-29 | 46% | -5.79u | 54 |
+| Totals: Overs | 7-9 | 44% | -2.68u | 16 |
+| Totals: Unders | 18-20 | 47% | -3.11u | 38 |
 
 ## Top picks
 
 | Date | Pick | Odds | Result | Units |
 |---|---|---|---|---|
+| 2026-12-22 | Jackson LaCombe (ANA) U 1.5 SOG | -165 | hit | +0.61u |
 | 2026-12-21 | Alex Ovechkin (WSH) U 2.5 SOG | -185 | miss | -1.00u |
 | 2026-12-20 | Jackson LaCombe (ANA) U 1.5 SOG | -200 | hit | +0.50u |
 | 2026-12-19 | Sam O'Reilly (TBL) U 1.5 SOG | -140 | miss | -1.00u |
@@ -43,3 +44,4 @@ Updated 2026-12-22. 1 unit flat at the saved DK price. Graded on NHL box scores.
 | 2026-12-19 | 104-97 | -11.91u |
 | 2026-12-20 | 71-86 | -26.13u |
 | 2026-12-21 | 16-30 | -13.75u |
+| 2026-12-22 | 138-112 | -1.28u |
