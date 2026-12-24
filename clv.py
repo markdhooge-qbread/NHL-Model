@@ -53,6 +53,37 @@ def decimal_odds(american):
     return 1 + (american / 100.0 if american > 0 else 100.0 / abs(american))
 
 
+# Tonight's bet counts the model 10% and DraftKings' no-vig chance 90%. On 1,285 graded picks (Nov 27 to
+# Dec 22, 2026) DK alone predicted best on held-out nights, and no blend with many bets made money.
+MODEL_WEIGHT = 0.10
+
+
+def bet_check(p, imp, odds, weight=MODEL_WEIGHT):
+    """(blended chance, break-even chance, expected profit per 1u) for a pick, or None if it can't be judged.
+    Needs a no-vig DK chance: when only one side is priced, imp still holds DK's cut and any edge would pass."""
+    p, imp, odds = _num(p), _num(imp), _num(odds)
+    if p is None or imp is None or not odds:
+        return None
+    need = 1 / decimal_odds(odds)
+    if imp > need - 1e-3:
+        return None
+    q = weight * p + (1 - weight) * imp
+    return q, need, q * decimal_odds(odds) - 1
+
+
+def closest_bet(rows):
+    """(row, bet_check) for the pick with the best expected profit; None if no row can be judged.
+    It is a bet only when that profit is above 0. rows: dicts with p, imp and odds."""
+    checked = [(r, c) for r in rows if (c := bet_check(r["p"], r["imp"], r["odds"]))]
+    return max(checked, key=lambda rc: rc[1][2]) if checked else None
+
+
+def bet_of(rows):
+    """The night's bet: the closest pick if it beats DraftKings' cut, else None (no bet)."""
+    best = closest_bet(rows)
+    return best[0] if best and best[1][2] > 0 else None
+
+
 def make_ref(market, game, side, line=None, player=None):
     """How to find a pick's price again in a lines dict: market key, teams, side, line, player."""
     away, _, home = str(game).replace(" ", "").partition("@")
