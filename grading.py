@@ -72,15 +72,8 @@ def final_from_box(box, landing=None, away=None, home=None):
     """The `fin` dict clv.grade expects, from a boxscore (and landing, for 1st-period markets). None if not final."""
     if not box or box.get("gameState") not in FINAL_STATES:
         return None
-    players = {}
-    for side in ("awayTeam", "homeTeam"):
-        for grp in ("forwards", "defense"):
-            for p in (box.get("playerByGameStats") or {}).get(side, {}).get(grp, []):
-                nm = (p.get("name") or {}).get("default") if isinstance(p.get("name"), dict) else p.get("name")
-                players[clv.short_key(nm or "")] = {"g": p.get("goals", 0), "pts": p.get("points", 0),
-                                                   "sog": p.get("sog", 0)}
     return {"a": box.get("awayTeam", {}).get("score") or 0, "h": box.get("homeTeam", {}).get("score") or 0,
-            "p1": p1_result(landing, away, home) if landing else None, "players": players}
+            "p1": p1_result(landing, away, home) if landing else None, "players": clv.box_players(box)}
 
 
 class Finals:
@@ -174,6 +167,7 @@ def grade_all(cands, previous, finals, today, now_str):
         ref = {k: c[k] for k in ("ref_mkt", "away", "home", "side", "line", "player")}
         if not ref["ref_mkt"]:
             ref = clv.ref_from_label(c["pick"], c["market"], c["game"]) or ref
+        ref = {**ref, "team": clv.pick_team(c["pick"])}
         need_p1 = str(ref.get("ref_mkt", "")).startswith("P1") or ref.get("ref_mkt") == "F10"
         fin = finals.final(c["date"], ref.get("away"), ref.get("home"), need_p1)
         res = clv.grade(ref, fin)

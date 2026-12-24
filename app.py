@@ -2623,10 +2623,19 @@ def graded_top_picks(picks, today):
         res = "pregame" if r["date"] >= today.isoformat() else "na"
         if r["date"] <= today.isoformat():
             try:
-                df = grade_best_bets(SEASON, r["date"], today.isoformat())
-                hit = df[df["pick"] == r["pick"]] if not df.empty else df
-                if len(hit):
-                    res = hit.iloc[0]["result"]
+                direct = None
+                if r["date"] < today.isoformat():  # grade the pick as saved, whatever the model would pick now
+                    c = clv.top_pick_as_candidate(r)
+                    key = (str(r["date"]), str(r["pick"])) + tuple(
+                        str(c[k]) for k in ("ref_mkt", "away", "home", "side", "line", "player"))
+                    direct = grade_log_rows((key,)).get(key[:2])
+                if direct:
+                    res = direct
+                else:
+                    df = grade_best_bets(SEASON, r["date"], today.isoformat())
+                    hit = df[df["pick"] == r["pick"]] if not df.empty else df
+                    if len(hit):
+                        res = hit.iloc[0]["result"]
             except Exception:  # noqa: BLE001
                 pass
         u = units_won(int(r["odds"]), res) if res in ("hit", "miss", "push") else 0.0
@@ -2738,12 +2747,6 @@ def final_for(date_str, away, home, need_p1=False):
         return None
     if box.get("gameState") not in FINAL_STATES:
         return None
-    players = {}
-    for side in ("awayTeam", "homeTeam"):
-        for grp in ("forwards", "defense"):
-            for p in box.get("playerByGameStats", {}).get(side, {}).get(grp, []):
-                nm = (p.get("name") or {}).get("default") if isinstance(p.get("name"), dict) else p.get("name")
-                players[clv.short_key(nm or "")] = {"g": p.get("goals", 0), "pts": p.get("points", 0), "sog": p.get("sog", 0)}
     p1 = None
     if need_p1:
         try:
@@ -2751,7 +2754,7 @@ def final_for(date_str, away, home, need_p1=False):
         except Exception:  # noqa: BLE001
             p1 = None
     return {"a": box.get("awayTeam", {}).get("score") or 0, "h": box.get("homeTeam", {}).get("score") or 0,
-            "p1": p1, "players": players}
+            "p1": p1, "players": clv.box_players(box)}
 
 
 @st.cache_data(ttl=1800, show_spinner="Grading logged picks...")
@@ -2759,7 +2762,8 @@ def grade_log_rows(rows_key):
     """{(date, pick): result} for logged picks. rows_key: tuple of (date, pick, ref fields...)."""
     out = {}
     for date_str, pick, ref_mkt, away, home, side, line, player in rows_key:
-        ref = {"ref_mkt": ref_mkt, "away": away, "home": home, "side": side, "line": line, "player": player}
+        ref = {"ref_mkt": ref_mkt, "away": away, "home": home, "side": side, "line": line, "player": player,
+               "team": clv.pick_team(pick)}
         fin = final_for(date_str, away, home, need_p1=ref_mkt.startswith("P1") or ref_mkt == "F10")
         out[(date_str, pick)] = clv.grade(ref, fin)
     return out

@@ -222,6 +222,32 @@ def short_key(name):
     return _norm(parts[0][0] + parts[-1]) if len(parts) > 1 else _norm(parts[0])
 
 
+def box_players(box):
+    """Skater stats from a boxscore for grade(): {(team, short name): {"g", "pts", "sog"}}.
+    The box score only has 'E. Pettersson', so the team is part of the key. If two teammates still share it,
+    the forward is kept, the same player a plain-name DraftKings line means (model_core.unique_names)."""
+    out = {}
+    for side in ("awayTeam", "homeTeam"):
+        team = (box.get(side) or {}).get("abbrev", "")
+        stats = (box.get("playerByGameStats") or {}).get(side) or {}
+        for grp in ("forwards", "defense"):
+            for p in stats.get(grp) or []:
+                nm = p.get("name")
+                nm = nm.get("default") if isinstance(nm, dict) else nm
+                out.setdefault((team, short_key(nm or "")),
+                               {"g": p.get("goals", 0), "pts": p.get("points", 0), "sog": p.get("sog", 0)})
+    return out
+
+
+_TEAM = re.compile(r" \(([A-Z]{2,3})\) ")
+
+
+def pick_team(pick):
+    """'VAN' from 'Elias Pettersson (VAN) U 0.5 Pts'; '' for game picks."""
+    m = _TEAM.search(str(pick))
+    return m[1] if m else ""
+
+
 def _vs_line(x, line, side):
     if x is None or line is None:
         return None
@@ -233,7 +259,8 @@ def _vs_line(x, line, side):
 def grade(ref, fin):
     """Result of a logged pick from the final: 'hit', 'miss', 'push', or None if unknown.
     fin = {"a": away goals, "h": home goals, "p1": {"a1", "h1", "first"} or None,
-           "players": {short_key(name): {"g", "pts", "sog"}}}"""
+           "players": box_players(box)}
+    ref["team"] (see pick_team) is the player's team, needed for player picks."""
     if not fin:
         return None
     m, side, line = ref.get("ref_mkt"), ref.get("side"), _num(ref.get("line"))
@@ -263,7 +290,7 @@ def grade(ref, fin):
             return "push"
         return "push" if margin == 0 else ("hit" if margin > 0 else "miss")
     if m in ("SOG", "Pts", "Goal"):
-        st = (fin.get("players") or {}).get(short_key(ref.get("player", "")))
+        st = (fin.get("players") or {}).get((ref.get("team", ""), short_key(ref.get("player", ""))))
         if st is None:
             return None
         x = {"SOG": st.get("sog"), "Pts": st.get("pts"), "Goal": st.get("g")}[m]
