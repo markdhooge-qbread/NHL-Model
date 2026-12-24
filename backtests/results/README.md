@@ -1,6 +1,6 @@
 # Backtest results
 
-Run 2026-12-15 · 10,000 sims per game · tuning seasons 2022-23, 2023-24, 2024-25 · held-out 2025-26 · current 2026-27 to date · games where both teams had 5+ prior games.
+Run 2026-12-24 · 10,000 sims per game · tuning seasons 2022-23, 2023-24, 2024-25 · held-out 2025-26 · current 2026-27 to date · games where both teams had 5+ prior games.
 
 Every game is rebuilt from season-to-date MoneyPuck data as of that morning, with the #1 goalie by games played so far (what the site assumes before a starter is confirmed). Lower loss is better.
 
@@ -24,13 +24,13 @@ Baseline = league average from the last season of games: home win rate for the w
 | held-out | exact-total log loss | 1226 | 2.1664 | 2.1627 | 0.0037 | 0.0065 | no clear difference |
 | held-out | 1st-period goals log loss | 1226 | 1.3667 | 1.3701 | -0.0033 | 0.0035 | no clear difference |
 | held-out | goal in first 10 log loss | 1226 | 0.6764 | 0.6779 | -0.0015 | 0.0017 | no clear difference |
-| current | win log loss | 450 | 0.6508 | 0.6932 | -0.0424 | 0.0138 | model better |
-| current | win Brier | 450 | 0.2299 | 0.2500 | -0.0201 | 0.0063 | model better |
-| current | O/U 5.5 log loss | 450 | 0.6759 | 0.6733 | 0.0026 | 0.0077 | no clear difference |
-| current | O/U 6.5 log loss | 450 | 0.6966 | 0.6949 | 0.0017 | 0.0078 | no clear difference |
-| current | exact-total log loss | 450 | 2.2084 | 2.2012 | 0.0073 | 0.0128 | no clear difference |
-| current | 1st-period goals log loss | 450 | 1.3588 | 1.3578 | 0.0010 | 0.0064 | no clear difference |
-| current | goal in first 10 log loss | 450 | 0.6673 | 0.6679 | -0.0006 | 0.0031 | no clear difference |
+| current | win log loss | 515 | 0.6601 | 0.6929 | -0.0328 | 0.0128 | model better |
+| current | win Brier | 515 | 0.2344 | 0.2499 | -0.0155 | 0.0059 | model better |
+| current | O/U 5.5 log loss | 515 | 0.6771 | 0.6725 | 0.0046 | 0.0069 | no clear difference |
+| current | O/U 6.5 log loss | 515 | 0.6978 | 0.6947 | 0.0031 | 0.0070 | no clear difference |
+| current | exact-total log loss | 515 | 2.1960 | 2.1854 | 0.0106 | 0.0115 | no clear difference |
+| current | 1st-period goals log loss | 515 | 1.3612 | 1.3590 | 0.0022 | 0.0058 | no clear difference |
+| current | goal in first 10 log loss | 515 | 0.6635 | 0.6628 | 0.0006 | 0.0028 | no clear difference |
 
 ## 2. Calibration, held-out season: Home win chance
 
@@ -74,27 +74,27 @@ Share of games with each final total (shootout winner counts as a goal, like the
 | Total | Forecast | Actual |
 |---|---|---|
 | 0 | 0.0000 | 0.0000 |
-| 1 | 0.0170 | 0.0125 |
-| 2 | 0.0219 | 0.0140 |
-| 3 | 0.1069 | 0.1020 |
-| 4 | 0.0818 | 0.0790 |
-| 5 | 0.2018 | 0.2192 |
-| 6 | 0.1104 | 0.1123 |
-| 7 | 0.1842 | 0.2046 |
-| 8 | 0.0787 | 0.0779 |
-| 9 | 0.0999 | 0.1065 |
-| 10+ | 0.0965 | 0.0719 |
+| 1 | 0.0170 | 0.0126 |
+| 2 | 0.0219 | 0.0138 |
+| 3 | 0.1069 | 0.1019 |
+| 4 | 0.0818 | 0.0785 |
+| 5 | 0.2018 | 0.2195 |
+| 6 | 0.1104 | 0.1124 |
+| 7 | 0.1842 | 0.2058 |
+| 8 | 0.0788 | 0.0777 |
+| 9 | 0.1000 | 0.1058 |
+| 10+ | 0.0965 | 0.0720 |
 
 | Event | Forecast | Actual |
 |---|---|---|
-| A team is shut out | 0.1016 | 0.0996 |
-| 7+ total goals | 0.4602 | 0.4609 |
-| Goes past regulation | NA | 0.2235 |
-| Average total goals | 6.2840 | 6.2384 |
-| Over 5.5 (forecast = average chance) | 0.5706 | 0.5732 |
-| Over 6.5 (forecast = average chance) | 0.4602 | 0.4609 |
-| Games the model leans under 5.5 | 0.1934 | NA |
-| Games the model leans under 6.5 | 0.6960 | NA |
+| A team is shut out | 0.1016 | 0.0989 |
+| 7+ total goals | 0.4603 | 0.4613 |
+| Goes past regulation | NA | 0.2248 |
+| Average total goals | 6.2849 | 6.2391 |
+| Over 5.5 (forecast = average chance) | 0.5707 | 0.5737 |
+| Over 6.5 (forecast = average chance) | 0.4603 | 0.4613 |
+| Games the model leans under 5.5 | 0.1918 | NA |
+| Games the model leans under 6.5 | 0.6961 | NA |
 
 ## 4. By games played so far (win log loss, all seasons)
 
@@ -105,7 +105,7 @@ How the season-to-date stats do early on. Feeds Fix 6.
 | 1-4 | 332 | 0.6886 | 0.6891 | -0.0005 | 0.0264 |
 | 5-9 | 409 | 0.6853 | 0.6891 | -0.0037 | 0.0150 |
 | 10-29 | 1616 | 0.6755 | 0.6947 | -0.0192 | 0.0063 |
-| 30+ | 3327 | 0.6658 | 0.6891 | -0.0233 | 0.0041 |
+| 30+ | 3392 | 0.6669 | 0.6891 | -0.0222 | 0.0041 |
 
 ## 5. Assumed #1 goalie vs the goalie who actually started
 
@@ -191,10 +191,10 @@ Not tested here: the 3-point edge floor and the 35% model floor. They choose bet
 
 ## 7. Against DraftKings (nights with saved lines)
 
-72 priced outcomes. This is far too few to say anything; it's here so it grows over the season.
+200 priced outcomes. This is far too few to say anything; it's here so it grows over the season.
 
 | Market | Games | Model log loss | DK no-vig log loss |
 |---|---|---|---|
-| ML | 36 | 0.6725 | 0.6617 |
-| Total 5.5 | 8 | 0.8016 | 0.7138 |
-| Total 6.5 | 28 | 0.7044 | 0.7044 |
+| ML | 100 | 0.7094 | 0.6969 |
+| Total 5.5 | 23 | 0.7054 | 0.6779 |
+| Total 6.5 | 77 | 0.7080 | 0.6893 |
