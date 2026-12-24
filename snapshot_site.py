@@ -27,6 +27,8 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import requests
 
+import clv
+
 ROOT = os.path.dirname(os.path.abspath(__file__))
 EST = ZoneInfo("America/New_York")
 GH_API = "https://api.github.com/repos/{repo}/contents/{path}"
@@ -92,9 +94,12 @@ def report(at, token, repo, today):
     top = None if picks is None else picks[picks["date"] == today]
     if top is not None and len(top):
         t = top.iloc[0]
-        lines.append(f"- Top pick: {t['pick']} ({t['market']}, {t['odds']}), saved {t['saved_at']}")
+        lines.append(f"- Model's top pick (testing): {t['pick']} ({t['market']}, {t['odds']}), saved {t['saved_at']}")
     else:
-        lines.append("- Top pick: none saved for today")
+        lines.append("- Model's top pick: none saved for today")
+    if cands is not None:
+        bet = clv.bet_of(cands.to_dict("records"))
+        lines.append("- Tonight's bet: " + (f"{bet['pick']} ({bet['odds']})" if bet else "no bet"))
     return "\n".join(lines)
 
 

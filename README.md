@@ -35,6 +35,7 @@ Each pick is compared with the DraftKings price: line, odds, implied % and edge.
 ## Backtest and CLV
 
 - `backtests/` rebuilds past seasons game by game from data available that morning and scores the simulation. See `backtests/README.md` to rerun it (Actions tab › Backtest › Run workflow) and `backtests/results/README.md` for the latest results.
+- **Tonight's bet** counts the model 10% and DraftKings 90%, and says "No bet tonight" unless a pick still beats DraftKings' price. Raw model picks are still saved every night for testing.
 - The Record tab's **Closing line value** section compares each night's top pick and Best bets candidates with DraftKings' last pregame price. The logs live on the `picks-data` branch: `picks/candidates/DATE.csv` (pick-time snapshot) and `picks/clv_log.csv` (append-only).
 - Tests: `pip install numpy pandas requests pytest streamlit`, then `python -m pytest tests`.
 
