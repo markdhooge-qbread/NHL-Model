@@ -1,6 +1,6 @@
 # Graded picks
 
-Updated 2026-12-24. 1 unit flat at the saved DK price. Graded on NHL box scores.
+Updated 2026-12-25. 1 unit flat at the saved DK price. Graded on NHL box scores.
 
 | Group | Record | Hit % | Units | Bets |
 |---|---|---|---|---|
