@@ -1,23 +1,24 @@
 # Graded picks
 
-Updated 2026-12-28. 1 unit flat at the saved DK price. Graded on NHL box scores.
+Updated 2026-12-29. 1 unit flat at the saved DK price. Graded on NHL box scores.
 
 | Group | Record | Hit % | Units | Bets |
 |---|---|---|---|---|
-| Top pick | 5-8 | 38% | -4.21u | 13 |
-| All Best bets candidates | 885-820 | 52% | -97.92u | 1705 |
-| Goal | 0-1 | 0% | -1.00u | 1 |
-| ML | 30-28 | 52% | -4.46u | 58 |
-| Pts | 446-409 | 52% | -46.46u | 855 |
-| SOG | 379-348 | 52% | -40.16u | 727 |
-| Total | 30-34 | 47% | -5.83u | 64 |
-| Totals: Overs | 9-13 | 41% | -4.60u | 22 |
-| Totals: Unders | 21-21 | 50% | -1.23u | 42 |
+| Top pick | 5-9 | 36% | -5.21u | 14 |
+| All Best bets candidates | 961-886 | 52% | -99.42u | 1847 |
+| Goal | 0-2 | 0% | -2.00u | 2 |
+| ML | 32-30 | 52% | -5.33u | 62 |
+| Pts | 484-447 | 52% | -52.81u | 931 |
+| SOG | 413-371 | 53% | -33.27u | 784 |
+| Total | 32-36 | 47% | -6.01u | 68 |
+| Totals: Overs | 10-14 | 42% | -4.62u | 24 |
+| Totals: Unders | 22-22 | 50% | -1.38u | 44 |
 
 ## Top picks
 
 | Date | Pick | Odds | Result | Units |
 |---|---|---|---|---|
+| 2026-12-28 | Jonathan Marchessault (NSH) U 0.5 Pts | -115 | miss | -1.00u |
 | 2026-12-27 | Andre Burakovsky (OTT) U 0.5 Pts | -160 | miss | -1.00u |
 | 2026-12-26 | Shea Theodore (VGK) U 0.5 Pts | -175 | miss | -1.00u |
 | 2026-12-22 | Jackson LaCombe (ANA) U 1.5 SOG | -165 | hit | +0.61u |
@@ -49,3 +50,4 @@ Updated 2026-12-28. 1 unit flat at the saved DK price. Graded on NHL box scores.
 | 2026-12-22 | 138-112 | -1.28u |
 | 2026-12-26 | 141-112 | +0.42u |
 | 2026-12-27 | 94-67 | +10.23u |
+| 2026-12-28 | 76-66 | -1.49u |
