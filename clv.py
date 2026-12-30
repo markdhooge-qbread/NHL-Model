@@ -24,7 +24,8 @@ from model_core import implied_3way, implied_no_vig
 CAND_COLS = ["date", "saved_at", "is_top", "pick", "market", "game", "ref_mkt", "away", "home", "side", "line",
              "player", "odds", "other_odds", "imp", "p", "edge"]
 LOG_COLS = CAND_COLS + ["close_odds", "close_other_odds", "close_imp", "clv_pts", "clv_price_pct", "close_note",
-                        "logged_at"]
+                        "logged_at", "close_mins"]  # close_mins: minutes before puck drop the last price was read
+TRUE_CLOSE_MINS = 45  # a last price read this close to puck drop counts as a real closing price
 # Best bets market name -> lines-dict market key used in ref_mkt
 REF_MKT = {"ML": "ML", "Total": "TOT", "P1 Total": "P1TOT", "P1 ML": "P1ML", "F10": "F10", "P1 PL": "P1PL",
            "P1 TNB": "P1TNB", "SOG": "SOG", "Pts": "Pts", "Goal": "Goal"}
@@ -51,6 +52,37 @@ def _int(v):
 
 def decimal_odds(american):
     return 1 + (american / 100.0 if american > 0 else 100.0 / abs(american))
+
+
+# Tonight's bet counts the model 10% and DraftKings' no-vig chance 90%. On 1,285 graded picks (Nov 27 to
+# Dec 22, 2026) DK alone predicted best on held-out nights, and no blend with many bets made money.
+MODEL_WEIGHT = 0.10
+
+
+def bet_check(p, imp, odds, weight=MODEL_WEIGHT):
+    """(blended chance, break-even chance, expected profit per 1u) for a pick, or None if it can't be judged.
+    Needs a no-vig DK chance: when only one side is priced, imp still holds DK's cut and any edge would pass."""
+    p, imp, odds = _num(p), _num(imp), _num(odds)
+    if p is None or imp is None or not odds:
+        return None
+    need = 1 / decimal_odds(odds)
+    if imp > need - 1e-3:
+        return None
+    q = weight * p + (1 - weight) * imp
+    return q, need, q * decimal_odds(odds) - 1
+
+
+def closest_bet(rows):
+    """(row, bet_check) for the pick with the best expected profit; None if no row can be judged.
+    It is a bet only when that profit is above 0. rows: dicts with p, imp and odds."""
+    checked = [(r, c) for r in rows if (c := bet_check(r["p"], r["imp"], r["odds"]))]
+    return max(checked, key=lambda rc: rc[1][2]) if checked else None
+
+
+def bet_of(rows):
+    """The night's bet: the closest pick if it beats DraftKings' cut, else None (no bet)."""
+    best = closest_bet(rows)
+    return best[0] if best and best[1][2] > 0 else None
 
 
 def make_ref(market, game, side, line=None, player=None):
@@ -161,8 +193,27 @@ def top_pick_as_candidate(r):
             "imp": _num(r["imp"]), "p": _num(r["p"]), "edge": _num(r["edge"])}
 
 
-def with_close(cands, dk_close, logged_at):
-    """Add last-pregame price and CLV to snapshot rows."""
+def close_minutes(snap):
+    """{(away, home, ref_mkt): minutes before puck drop} from a saved lines snapshot. Older files don't have it."""
+    out = {}
+    if snap is None or "mins_before" not in snap:
+        return out
+    for game, mkt, mins in zip(snap["game"], snap["market"], snap["mins_before"]):
+        m = _num(mins)
+        if m is not None:
+            away, _, home = str(game).partition("@")
+            k = (away, home, {"TOTAL": "TOT"}.get(mkt, mkt))
+            out[k] = max(out.get(k, 0), int(m))
+    return out
+
+
+def true_closes(log):
+    """Log rows whose last price was read within TRUE_CLOSE_MINS of puck drop."""
+    return log[pd.to_numeric(log["close_mins"], errors="coerce") <= TRUE_CLOSE_MINS]
+
+
+def with_close(cands, dk_close, logged_at, close_mins=None):
+    """Add last-pregame price and CLV to snapshot rows. close_mins: see close_minutes()."""
     out = []
     for _, r in cands.iterrows():
         row = {c: r.get(c, "") for c in CAND_COLS}
@@ -179,7 +230,8 @@ def with_close(cands, dk_close, logged_at):
         row.update({"close_odds": odds_c if odds_c is not None else "", "close_other_odds": other_c if other_c is not None else "",
                     "close_imp": round(imp_c, 4) if imp_c is not None else "",
                     "clv_pts": clv_pts if clv_pts is not None else "", "clv_price_pct": clv_px if clv_px is not None else "",
-                    "close_note": note, "logged_at": logged_at})
+                    "close_note": note, "logged_at": logged_at,
+                    "close_mins": (close_mins or {}).get((ref["away"], ref["home"], ref["ref_mkt"]), "") if imp_c is not None else ""})
         out.append(row)
     return pd.DataFrame(out, columns=LOG_COLS)
 
@@ -222,6 +274,32 @@ def short_key(name):
     return _norm(parts[0][0] + parts[-1]) if len(parts) > 1 else _norm(parts[0])
 
 
+def box_players(box):
+    """Skater stats from a boxscore for grade(): {(team, short name): {"g", "pts", "sog"}}.
+    The box score only has 'E. Pettersson', so the team is part of the key. If two teammates still share it,
+    the forward is kept, the same player a plain-name DraftKings line means (model_core.unique_names)."""
+    out = {}
+    for side in ("awayTeam", "homeTeam"):
+        team = (box.get(side) or {}).get("abbrev", "")
+        stats = (box.get("playerByGameStats") or {}).get(side) or {}
+        for grp in ("forwards", "defense"):
+            for p in stats.get(grp) or []:
+                nm = p.get("name")
+                nm = nm.get("default") if isinstance(nm, dict) else nm
+                out.setdefault((team, short_key(nm or "")),
+                               {"g": p.get("goals", 0), "pts": p.get("points", 0), "sog": p.get("sog", 0)})
+    return out
+
+
+_TEAM = re.compile(r" \(([A-Z]{2,3})\) ")
+
+
+def pick_team(pick):
+    """'VAN' from 'Elias Pettersson (VAN) U 0.5 Pts'; '' for game picks."""
+    m = _TEAM.search(str(pick))
+    return m[1] if m else ""
+
+
 def _vs_line(x, line, side):
     if x is None or line is None:
         return None
@@ -233,7 +311,8 @@ def _vs_line(x, line, side):
 def grade(ref, fin):
     """Result of a logged pick from the final: 'hit', 'miss', 'push', or None if unknown.
     fin = {"a": away goals, "h": home goals, "p1": {"a1", "h1", "first"} or None,
-           "players": {short_key(name): {"g", "pts", "sog"}}}"""
+           "players": box_players(box)}
+    ref["team"] (see pick_team) is the player's team, needed for player picks."""
     if not fin:
         return None
     m, side, line = ref.get("ref_mkt"), ref.get("side"), _num(ref.get("line"))
@@ -263,7 +342,7 @@ def grade(ref, fin):
             return "push"
         return "push" if margin == 0 else ("hit" if margin > 0 else "miss")
     if m in ("SOG", "Pts", "Goal"):
-        st = (fin.get("players") or {}).get(short_key(ref.get("player", "")))
+        st = (fin.get("players") or {}).get((ref.get("team", ""), short_key(ref.get("player", ""))))
         if st is None:
             return None
         x = {"SOG": st.get("sog"), "Pts": st.get("pts"), "Goal": st.get("g")}[m]

@@ -54,6 +54,7 @@ CANDS_DIR = "picks/candidates"       # pick-time snapshot of every Best bets can
 CLV_PATH = "picks/clv_log.csv"       # append-only closing line value log (picks branch)
 PICK_COLS = ["date", "pick", "market", "game", "odds", "p", "imp", "edge", "saved_at"]
 TOP_MIN_EDGE, TOP_MIN_P = 3.0, 0.35  # same defaults as the Best bets board
+BET_RULE_START = "2026-12-24"  # first night of the "no bet unless it beats DK's cut" rule (clv.bet_check)
 TEAM_ABBR = {
     "Anaheim Ducks": "ANA", "Boston Bruins": "BOS", "Buffalo Sabres": "BUF", "Calgary Flames": "CGY",
     "Carolina Hurricanes": "CAR", "Chicago Blackhawks": "CHI", "Colorado Avalanche": "COL",
@@ -812,8 +813,8 @@ def load_auto_snapshot(token, date_str):
     if text is None and os.path.exists(local):
         with open(local) as f:
             text = f.read()
-    df = pd.read_csv(io.StringIO(text), dtype=str).fillna("") if text else pd.DataFrame(columns=odds_feeds.ROW_COLS)
-    return df.reindex(columns=odds_feeds.ROW_COLS).fillna(""), sha
+    df = pd.read_csv(io.StringIO(text), dtype=str).fillna("") if text else pd.DataFrame(columns=odds_feeds.SNAP_COLS)
+    return df.reindex(columns=odds_feeds.SNAP_COLS).fillna(""), sha
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -834,7 +835,7 @@ def auto_snapshot_dates(token):
 
 def save_auto_snapshot(date_str, df, sha):
     """Write the day's snapshot. Returns None on success, else an error string."""
-    text = df.reindex(columns=odds_feeds.ROW_COLS).to_csv(index=False)
+    text = df.reindex(columns=odds_feeds.SNAP_COLS).to_csv(index=False)
     token, err = _gh_token(), None
     if token:
         try:
@@ -862,9 +863,10 @@ def save_auto_snapshot(date_str, df, sha):
 @st.cache_data(ttl=FEED_TTL, show_spinner="Fetching free DraftKings odds...")
 def fetch_free_feeds(date_str, bust=0):
     """ESPN game lines and DK props. Cached an hour, so reloads don't refetch."""
+    at = datetime.datetime.now(EST)  # before the calls, so prices are never dated later than they were read
     espn_rows, espn_err = odds_feeds.fetch_espn(date_str)
     dk_rows, dk_err = odds_feeds.fetch_props(date_str)
-    return espn_rows, espn_err, dk_rows, dk_err, datetime.datetime.now(EST).strftime("%-I:%M %p ET")
+    return espn_rows, espn_err, dk_rows, dk_err, at
 
 
 def auto_lines(date_str, games, now):
@@ -877,19 +879,14 @@ def auto_lines(date_str, games, now):
     starts = {f"{g['away']}@{g['home']}": g["start"] for g in games}
     pregame = {k for k, t in starts.items() if t > now}
     if pregame and date_str >= now.date().isoformat():
-        espn_rows, espn_err, dk_rows, dk_err, fetched = fetch_free_feeds(date_str, st.session_state.get("feed_bust", 0))
+        espn_rows, espn_err, dk_rows, dk_err, fetched_at = fetch_free_feeds(date_str, st.session_state.get("feed_bust", 0))
         status.update(espn=espn_err or f"{len(espn_rows)} game prices", dk=dk_err or f"{len(dk_rows)} props",
-                      fetched=fetched)
-        fresh = pd.DataFrame([r for r in espn_rows + dk_rows if r["game"] in pregame], columns=odds_feeds.ROW_COLS)
-        if len(fresh):
-            # Replace, per game and source, only what the latest fetch actually returned.
-            got = set(zip(fresh["game"], fresh["source"]))
-            keep = snap[[(gm, sc) not in got for gm, sc in zip(snap["game"], snap["source"])]]
-            new = pd.concat([keep, fresh], ignore_index=True).sort_values(["game", "market", "player"]).reset_index(drop=True)
-            old = snap.sort_values(["game", "market", "player"]).reset_index(drop=True)
-            if not new.equals(old):
-                status["saved"] = save_auto_snapshot(date_str, new, sha) or "ok"
-                snap = new
+                      fetched=fetched_at.strftime("%-I:%M %p ET"))
+        new = odds_feeds.merge_snapshot(snap, espn_rows + dk_rows, starts, fetched_at, now)
+        old = snap.astype(str).sort_values(["game", "market", "player"], kind="stable").reset_index(drop=True)
+        if not new.equals(old):
+            status["saved"] = save_auto_snapshot(date_str, new, sha) or "ok"
+            snap = new
     lines, n = lines_from_df(snap, "feed")
     return lines, n, status
 
@@ -1938,7 +1935,8 @@ def best_bets_card(rows, dk=None):
     for v in rows:
         src = line_source(dk, v)
         color = "#86efac" if v["edge"] >= 5 else "#cbd5e1"
-        ev = f"{v['ev']:+.0f}" if v["ev"] is not None else "NA"
+        chk = clv.bet_check(v["p"], v["imp"], v["odds"])
+        ev = f"{chk[2]*100:+.0f}" if chk else "NA"
         trs += (f"<tr><td>{STATUS_ICON[v['status']]} <b>{v['pick']}</b><br>"
                 f"<span class='card-sub'>{v['time']} · proj {v['proj_txt']}</span></td>"
                 f"<td><b>{fmt_odds(v['odds'])}</b>{f'<br><span class=card-sub>{src}</span>' if src else ''}</td>"
@@ -1955,7 +1953,7 @@ def best_bets_card(rows, dk=None):
 
 
 def best_bets_section(values):
-    st_html("<div class='section'>🔥 Best bets vs DK</div>")
+    st_html("<div class='section'>🔬 Model's picks vs DK (testing, not bets)</div>")
     if not values:
         st.info("No DraftKings lines for this date yet. They load automatically once DK posts them; "
                 "if a warning at the top says screenshots are needed, send DK screenshots.")
@@ -1979,7 +1977,8 @@ def best_bets_section(values):
     st_html(best_bets_card(rows, dk_lines))
     with st.expander("How to read this"):
         st.caption(f"Either side of every DK line, ranked by edge (model % minus DK's no-vig %). "
-                   f"EV = expected profit per $100{rec}. "
+                   f"EV = expected profit per $100 counting the model {clv.MODEL_WEIGHT*100:.0f}% and DK "
+                   f"{100 - clv.MODEL_WEIGHT*100:.0f}%{rec}. These raw edges haven't made money so far. "
                    "1st-period picks are noisier: few goals, so one bounce decides them, and the model's period split "
                    "is a league average, not team-specific. "
                    "Anytime goal has no DK 'no' price, so its edge is vs DK's price with the vig left in. "
@@ -2138,7 +2137,8 @@ def update_clv_log(today):
             continue
         snap, _ = load_auto_snapshot(token, d)
         dk_close = lines_from_df(snap, "feed")[0] if len(snap) else None
-        new.append(clv.with_close(cands, dk_close, datetime.datetime.now(EST).strftime("%Y-%m-%d %H:%M ET")))
+        new.append(clv.with_close(cands, dk_close, datetime.datetime.now(EST).strftime("%Y-%m-%d %H:%M ET"),
+                                  clv.close_minutes(snap)))
     if not new:
         return 0, None
     log2, added = clv.append_log(log, pd.concat(new, ignore_index=True))
@@ -2150,40 +2150,46 @@ def update_clv_log(today):
 
 
 def top_value_pick(values):
-    rows = [v for v in values if v["edge"] >= TOP_MIN_EDGE and v["p"] >= TOP_MIN_P]
+    rows = bet_candidates(values)
     return max(rows, key=lambda v: v["edge"]) if rows else None
 
 
+def bet_candidates(values):
+    return [v for v in values if v["edge"] is not None and v["edge"] >= TOP_MIN_EDGE and v["p"] >= TOP_MIN_P]
+
+
+def bet_label(rows):
+    """(pick, odds) of the night's bet, or None for no bet: what has to match between the page and the save."""
+    b = clv.bet_of(rows)
+    return (str(b["pick"]), int(float(b["odds"]))) if b else None
+
+
 def tonight_bet_card(values, date_str, now):
-    """The one bet of the night: the saved top pick for this date if there is one, else the current #1."""
-    saved, _ = load_top_picks(_gh_token())
-    row = saved[saved["date"] == date_str] if not saved.empty else saved
-    live = top_value_pick(values)
-    if len(row):
-        r = row.iloc[-1]
-        v = next((x for x in values if x["pick"] == r["pick"]), None)
-        pick, odds, p, imp, edge = r["pick"], int(r["odds"]), float(r["p"]), float(r["imp"]), float(r["edge"])
-        game, status = r["game"], (v or {}).get("status", "pregame")
-        started = bool(games) and now >= min(g["start"] for g in games)
-        note = f"locked at puck drop (saved {r['saved_at']})" if started or date_str < now.date().isoformat() \
-            else f"saved {r['saved_at']}, updates until the first puck drop"
-    elif live:
-        pick, odds, p, imp, edge = live["pick"], int(live["odds"]), live["p"], live["imp"], live["edge"]
-        game, status = live["game"], live["status"]
-        note = "not saved yet"
-    else:
-        st_html(f"<div class='card'><div class='section'>🎯 Tonight's bet</div><div class='card-sub'>No pick clears "
-                f"edge {TOP_MIN_EDGE:g}+ and model {TOP_MIN_P*100:.0f}%+ yet. Check back once DK lines are up.</div></div>")
+    """Tonight's bet, or "No bet tonight" unless a pick still beats DK's price at 10% model / 90% DK.
+    Before the first puck drop it follows the current lines; after it, the picks saved pregame decide."""
+    started = bool(games) and now >= min(g["start"] for g in games)
+    use_saved = started or date_str < now.date().isoformat()
+    rows = load_candidates(_gh_token(), date_str)[0].to_dict("records") if use_saved else bet_candidates(values)
+    best = clv.closest_bet(rows)
+    head = "<div class='card'><div class='section'>🎯 Tonight's bet</div>"
+    if not best:
+        msg = "No picks were saved before the first puck drop." if use_saved else \
+            "Nothing to judge yet. Check back once DK lines are up."
+        st_html(f"{head}<div class='card-title'>No bet tonight</div><div class='card-sub'>{msg}</div></div>")
         return
-    ev = ev_per_100(p, odds)
-    st_html(f"""
-    <div class='card'>
-      <div class='section'>🎯 Tonight's bet</div>
-      <div class='card-title'>{STATUS_ICON.get(status, '⚪')} {pick} &nbsp;{fmt_odds(odds)}</div>
-      <div class='card-sub'>{'' if game in pick else game + ' · '}model {p*100:.0f}% vs DK {imp*100:.0f}% · edge <b>{edge:+.1f}</b>"""
-            + (f" · EV {'+' if ev >= 0 else '-'}${abs(ev):.0f} per $100" if ev is not None else "") + f"""<br>{note}</div>
-    </div>
-    """)
+    r, (q, need, ev) = best
+    odds = int(float(r["odds"]))
+    pick = f"{r['pick']} {fmt_odds(odds)}"
+    chance = f"{q*100:.1f}% chance vs {need*100:.1f}% needed to break even"
+    note = "locked at puck drop" if use_saved else "updates until the first puck drop"
+    if ev > 0:
+        live = next((v for v in values if v["pick"] == r["pick"]), {})
+        st_html(f"{head}<div class='card-title'>{STATUS_ICON.get(live.get('status', 'pregame'), '⚪')} {pick}</div>"
+                f"<div class='card-sub'>{'' if r['game'] in r['pick'] else r['game'] + ' · '}{chance} · "
+                f"EV +${ev*100:.1f} per $100<br>{note}</div></div>")
+    else:
+        st_html(f"{head}<div class='card-title'>No bet tonight</div>"
+                f"<div class='card-sub'>No pick beats DraftKings' cut. Closest: {pick}, {chance}<br>{note}</div></div>")
 
 
 def maybe_snapshot_top_pick(values, games, date_str, now):
@@ -2195,7 +2201,8 @@ def maybe_snapshot_top_pick(values, games, date_str, now):
     v = top_value_pick(values)
     if not v:
         return None
-    key = (date_str, v["pick"], v["odds"])
+    bet = bet_label(bet_candidates(values))
+    key = (date_str, v["pick"], v["odds"], bet)
     if st.session_state.get("top_pick_saved") == key:
         return None
     saved_at = now.strftime("%H:%M ET")
@@ -2203,8 +2210,9 @@ def maybe_snapshot_top_pick(values, games, date_str, now):
     same = saved[(saved["date"] == date_str) & (saved["pick"] == v["pick"])]
     if len(same) and int(same.iloc[0]["odds"]) == int(v["odds"]):
         st.session_state["top_pick_saved"] = key
-        if load_candidates(_gh_token(), date_str)[0].empty:  # first run of the CLV log on an already-saved night
-            save_candidates(date_str, values, v, str(same.iloc[0]["saved_at"]) or saved_at)
+        cands = load_candidates(_gh_token(), date_str)[0]
+        if cands.empty or bet_label(cands.to_dict("records")) != bet:  # not saved yet, or tonight's bet changed
+            save_candidates(date_str, values, v, saved_at)
         return None
     st.session_state["top_pick_saved"] = key
     save_candidates(date_str, values, v, saved_at)
@@ -2623,10 +2631,19 @@ def graded_top_picks(picks, today):
         res = "pregame" if r["date"] >= today.isoformat() else "na"
         if r["date"] <= today.isoformat():
             try:
-                df = grade_best_bets(SEASON, r["date"], today.isoformat())
-                hit = df[df["pick"] == r["pick"]] if not df.empty else df
-                if len(hit):
-                    res = hit.iloc[0]["result"]
+                direct = None
+                if r["date"] < today.isoformat():  # grade the pick as saved, whatever the model would pick now
+                    c = clv.top_pick_as_candidate(r)
+                    key = (str(r["date"]), str(r["pick"])) + tuple(
+                        str(c[k]) for k in ("ref_mkt", "away", "home", "side", "line", "player"))
+                    direct = grade_log_rows((key,)).get(key[:2])
+                if direct:
+                    res = direct
+                else:
+                    df = grade_best_bets(SEASON, r["date"], today.isoformat())
+                    hit = df[df["pick"] == r["pick"]] if not df.empty else df
+                    if len(hit):
+                        res = hit.iloc[0]["result"]
             except Exception:  # noqa: BLE001
                 pass
         u = units_won(int(r["odds"]), res) if res in ("hit", "miss", "push") else 0.0
@@ -2659,6 +2676,11 @@ def last_night_card(today):
 
     night_line = ""
     cands, _ = load_candidates(token, night)
+    if night >= BET_RULE_START and not cands.empty:
+        bet = bet_label(cands.to_dict("records"))
+        bet_txt = f"Bet: <b>{bet[0]} {fmt_odds(bet[1])}</b> &nbsp;|&nbsp; " if bet else "<b>No bet</b> &nbsp;|&nbsp; "
+    else:
+        bet_txt = ""
     if not cands.empty:
         key = tuple((str(c["date"]), str(c["pick"]), str(c["ref_mkt"]), str(c["away"]), str(c["home"]),
                      str(c["side"]), str(c["line"]), str(c["player"])) for _, c in cands.iterrows())
@@ -2682,7 +2704,7 @@ def last_night_card(today):
     <div class='card'>
       <div class='section'>🌙 {label}: {STATUS_ICON.get(res, '❔')} {r['pick']} {fmt_odds(int(r['odds']))}
         <b>{res_txt}</b></div>
-      <div class='card-sub'>{night_line + ' &nbsp;|&nbsp; ' if night_line else ''}Top pick season:
+      <div class='card-sub'>{bet_txt}{night_line + ' &nbsp;|&nbsp; ' if night_line else ''}Top pick season:
         <b>{w}-{l}</b> · {units:+.2f}u</div>
     </div>
     """)
@@ -2719,7 +2741,7 @@ def top_pick_record_section(today):
           <tr><th>Pick</th><th>DK</th><th>Model vs DK</th><th>Edge / result</th></tr>{''.join(rows)}
         </table></div></div>
         """)
-        st.caption(f"The #1 Best bets pick (edge {TOP_MIN_EDGE:g}+ and model {TOP_MIN_P*100:.0f}%+, all markets), saved "
+        st.caption(f"The model's #1 raw pick, tracked for testing, not a bet (edge {TOP_MIN_EDGE:g}+ and model {TOP_MIN_P*100:.0f}%+, all markets), saved "
                    "pregame and locked at the first puck drop. Graded on the final box score; ❔ means the result "
                    "isn't available yet or the player didn't dress.")
         if not token:
@@ -2738,12 +2760,6 @@ def final_for(date_str, away, home, need_p1=False):
         return None
     if box.get("gameState") not in FINAL_STATES:
         return None
-    players = {}
-    for side in ("awayTeam", "homeTeam"):
-        for grp in ("forwards", "defense"):
-            for p in box.get("playerByGameStats", {}).get(side, {}).get(grp, []):
-                nm = (p.get("name") or {}).get("default") if isinstance(p.get("name"), dict) else p.get("name")
-                players[clv.short_key(nm or "")] = {"g": p.get("goals", 0), "pts": p.get("points", 0), "sog": p.get("sog", 0)}
     p1 = None
     if need_p1:
         try:
@@ -2751,7 +2767,7 @@ def final_for(date_str, away, home, need_p1=False):
         except Exception:  # noqa: BLE001
             p1 = None
     return {"a": box.get("awayTeam", {}).get("score") or 0, "h": box.get("homeTeam", {}).get("score") or 0,
-            "p1": p1, "players": players}
+            "p1": p1, "players": clv.box_players(box)}
 
 
 @st.cache_data(ttl=1800, show_spinner="Grading logged picks...")
@@ -2759,7 +2775,8 @@ def grade_log_rows(rows_key):
     """{(date, pick): result} for logged picks. rows_key: tuple of (date, pick, ref fields...)."""
     out = {}
     for date_str, pick, ref_mkt, away, home, side, line, player in rows_key:
-        ref = {"ref_mkt": ref_mkt, "away": away, "home": home, "side": side, "line": line, "player": player}
+        ref = {"ref_mkt": ref_mkt, "away": away, "home": home, "side": side, "line": line, "player": player,
+               "team": clv.pick_team(pick)}
         fin = final_for(date_str, away, home, need_p1=ref_mkt.startswith("P1") or ref_mkt == "F10")
         out[(date_str, pick)] = clv.grade(ref, fin)
     return out
@@ -2772,6 +2789,29 @@ def _clv_cell(x, suffix=""):
         return "NA"
     color = "#86efac" if v > 0 else ("#fca5a5" if v < 0 else "#cbd5e1")
     return f"<b style='color:{color}'>{v:+.1f}{suffix}</b>"
+
+
+def bets_record_section(log, results):
+    """Record of the actual bets since the no-bet rule started: at most one a night, most nights none."""
+    nights = log[log["date"].astype(str) >= BET_RULE_START]
+    if nights.empty:
+        return
+    rows, w, l, units = [], 0, 0, 0.0
+    by_night = [(d, clv.bet_of(x.to_dict("records"))) for d, x in nights.groupby("date")]
+    for d, b in reversed(by_night):
+        if not b:
+            continue
+        res, odds = results.get((str(d), str(b["pick"]))), int(float(b["odds"]))
+        u = units_won(odds, res) if res in ("hit", "miss", "push") else 0.0
+        w, l, units = w + (res == "hit"), l + (res == "miss"), units + u
+        rows.append(f"<tr><td>{STATUS_ICON.get(res, '❔')} <b>{b['pick']}</b><br><span class='card-sub'>{d}</span></td>"
+                    f"<td>{fmt_odds(odds)}</td><td>{u:+.2f}u</td></tr>")
+    with st.expander(f"💵 Bets: {w}-{l} · {units:+.2f}u"):
+        st.caption(f"{len(rows)} bets in {len(by_night)} nights since {BET_RULE_START}. A pick is a bet only if it beats "
+                   f"DraftKings' price counting the model {clv.MODEL_WEIGHT*100:.0f}% and DraftKings the rest.")
+        if rows:
+            st_html("<div class='card'><div class='tbl-wrap'><table class='tbl'><tr><th>Bet</th><th>DK</th>"
+                    f"<th>Result</th></tr>{''.join(rows)}</table></div></div>")
 
 
 def clv_record_section(today):
@@ -2787,6 +2827,7 @@ def clv_record_section(today):
     key = tuple((str(r["date"]), str(r["pick"]), str(r["ref_mkt"]), str(r["away"]), str(r["home"]), str(r["side"]),
                  str(r["line"]), str(r["player"])) for _, r in log.iterrows())
     results = grade_log_rows(key)
+    bets_record_section(log, results)
     tops = log[log["is_top"].astype(str) == "1"]
     s_all, s_top = clv.summary(log, results), clv.summary(tops, results)
 
@@ -2801,6 +2842,10 @@ def clv_record_section(today):
         px = "NA" if s_all["avg_price_pct"] is None or pd.isna(s_all["avg_price_pct"]) else f"{s_all['avg_price_pct']:+.1f}%"
         c2.metric("All candidates: avg CLV", "NA" if s_all["avg_pts"] is None else f"{s_all['avg_pts']:+.1f} pts",
                   f"{s_all['n']} bets · price CLV {px}", delta_color="off")
+        s_true = clv.summary(clv.true_closes(log))
+        if s_true["n"]:
+            st.caption(f"**True closing prices only** (read within {clv.TRUE_CLOSE_MINS} min of puck drop): {s_true['n']} bets, "
+                       f"avg CLV {s_true['avg_pts']:+.1f} pts, beat close {fmt_pct(s_true['beat_close'], 0)}. Trust this line most.")
         by_sign = "".join(
             f"<tr><td>{b['group']}</td><td>{b['bets']}</td><td>{b['graded']}</td>"
             f"<td><b>{fmt_pct(b['hit_rate'], 0)}</b></td></tr>" for b in s_all["by_sign"])
@@ -2831,8 +2876,8 @@ def clv_record_section(today):
         """)
         st.caption("CLV = DraftKings' last pregame no-vig chance minus the no-vig chance when the pick was saved "
                    "(positive = the market moved toward us). Price CLV = the return you'd expect if the last pregame "
-                   "price is fair. The last price is the last one the site fetched (hourly, and only while someone has "
-                   "the site open), so it can be a few hours before puck drop. NA = no saved feed price or the line moved. "
+                   "price is fair. From Dec 30 on, prices are saved about 30 and 5 minutes before each puck drop; "
+                   "earlier nights' last prices can be hours old. NA = no saved feed price or the line moved. "
                    "A few dozen bets say very little: CLV and hit rates swing a lot until there are a few hundred.")
 
 

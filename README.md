@@ -29,12 +29,14 @@ Each pick is compared with the DraftKings price: line, odds, implied % and edge.
 
 - **Lines file:** add `lines/YYYY-MM-DD.csv`. The columns are explained in `lines/README.md`, and `lines/TEMPLATE.csv` has an example of each market.
 - **The Odds API (optional):** add `ODDS_API_KEY = "..."` in the app's Streamlit Cloud settings under **Secrets**, and DraftKings lines load automatically.
-- **Saved automatically:** a GitHub Action (`.github/workflows/snapshot.yml`, Actions tab › Save lines and picks) opens the site headless every 30 minutes from 10 AM ET and every 15 minutes from 5 PM ET to midnight. Each run saves the free-feed lines (`lines/auto/DATE.csv`), tonight's top pick and Best bets candidates, and the CLV log to the `picks-data` branch, just like a visit would, so nights are saved even when nobody opens the site. The last run before a game's puck drop leaves its closing line.
+- **Saved automatically:** a GitHub Action (`.github/workflows/snapshot.yml`, Actions tab › Save lines and picks) opens the site headless every 30 minutes from 10 AM ET and every 15 minutes from 5 PM ET to midnight. Each run saves the free-feed lines (`lines/auto/DATE.csv`), tonight's top pick and Best bets candidates, and the CLV log to the `picks-data` branch, just like a visit would, so nights are saved even when nobody opens the site.
+- **Closing lines:** GitHub starts only a few of those scheduled runs a day, often hours late. So a second Action (`.github/workflows/closing_lines.yml`, Actions tab › Save closing lines) runs `closing_lines.py`, which stays up through the evening and saves DraftKings prices about 30 and 5 minutes before every puck drop. It saves lines only, never the pick. Each saved price carries when it was read (`fetched_at`) and how long before puck drop (`mins_before`).
 - **Manual:** type a line and odds in **Bets › Edit lines & odds**. These edits last only for your browser session.
 
 ## Backtest and CLV
 
 - `backtests/` rebuilds past seasons game by game from data available that morning and scores the simulation. See `backtests/README.md` to rerun it (Actions tab › Backtest › Run workflow) and `backtests/results/README.md` for the latest results.
+- **Tonight's bet** counts the model 10% and DraftKings 90%, and says "No bet tonight" unless a pick still beats DraftKings' price. Raw model picks are still saved every night for testing.
 - The Record tab's **Closing line value** section compares each night's top pick and Best bets candidates with DraftKings' last pregame price. The logs live on the `picks-data` branch: `picks/candidates/DATE.csv` (pick-time snapshot) and `picks/clv_log.csv` (append-only).
 - Tests: `pip install numpy pandas requests pytest streamlit`, then `python -m pytest tests`.
 

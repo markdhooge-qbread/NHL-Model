@@ -88,6 +88,19 @@ def prob_to_american(p):
     return f"{-100.0 * p / (1 - p):+.0f}" if p >= 0.5 else f"+{100.0 * (1 - p) / p:.0f}"
 
 
+def unique_names(skaters):
+    """{playerId: name} with teammates who share a name told apart ('Elias Pettersson' twice on VAN).
+
+    A plain name on a DraftKings line means the forward (DK lists the defenseman as 'Elias N. Pettersson'), so
+    the forward keeps the name and the others get '(D)' or '(2)', which no line can match."""
+    s = skaters.assign(_d=skaters["position"] == "D").sort_values(["_d", "icetime"], ascending=[True, False])
+    out, seen = {}, {}
+    for pid, name, pos in zip(s["playerId"], s["name"], s["position"]):
+        k = seen[name] = seen.get(name, 0) + 1
+        out[pid] = name if k == 1 else f"{name} (D)" if pos == "D" and k == 2 else f"{name} ({k})"
+    return out
+
+
 def implied_no_vig(mine, other):
     """Implied % for my side; removes the vig when both sides are known."""
     p_m = american_to_prob(mine) if mine is not None else None
@@ -308,6 +321,7 @@ class Model:
 
         sk = self.skaters_df
         pool = sk[(sk["team"] == self.to_mp(team_abbr)) & (sk["games_played"] >= 1)]
+        names = unique_names(pool[pool["situation"] == "all"])
         if player_ids:
             in_lineup = pool[pool["playerId"].isin(player_ids)]
             if not in_lineup.empty:
@@ -339,7 +353,7 @@ class Model:
             if prior is not None and prior_g > 0:
                 pts = (pts * gp + prior * prior_g) / (gp + prior_g)
             rows.append({
-                "playerId": pid, "name": p["name"], "pos": p["position"], "gp": gp,
+                "playerId": pid, "name": names.get(pid, p["name"]), "pos": p["position"], "gp": gp,
                 "toi": toi_pg, "pp": pp_pg, "sog": sog, "xg": xg,
                 "atg": (1 - np.exp(-xg)) * 100, "pts": pts, "pt_p": (1 - np.exp(-pts)) * 100,
             })
