@@ -22,18 +22,18 @@ from power import power_rankings, team_form  # noqa: E402
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results", "power_check")
 
 
-def night(tg, gg, finals_df, date_str, n_sims, played=None):
+def night(tg, gg, finals_df, date_str, n_sims, played=None, gp_prev=None):
     teams = asof.teams_asof(tg, date_str)
     if teams.empty:
         return [], []
     goalies = asof.goalies_asof(gg, date_str)
-    m = Model(teams, goalies, asof.empty_skaters(), set(), n_sims=n_sims)
+    m = Model(teams, goalies, asof.empty_skaters(), set(), n_sims=n_sims, goalies_prev=gp_prev)
     prior = finals_df[finals_df["date"] < date_str].to_dict("records")
     ranks = power_rankings(m, team_form(prior))
     by = {r["team"]: r for r in ranks}
     prev = (datetime.date.fromisoformat(date_str) - datetime.timedelta(days=1)).isoformat()
     b2b = (played or {}).get(prev, set())
-    mb = Model(teams, goalies, asof.empty_skaters(), b2b, n_sims=n_sims)
+    mb = Model(teams, goalies, asof.empty_skaters(), b2b, n_sims=n_sims, goalies_prev=gp_prev)
     rows = []
     for g in finals_df[finals_df["date"] == date_str].itertuples():
         a, h = g.away, g.home
@@ -76,6 +76,7 @@ def main(argv=None):
     finals = data.nhl_results(a.season, today)
     tg = data.team_games([a.season], refresh=True)
     gg = data.goalie_games([a.season], refresh=True)
+    gp_prev = asof.goalies_season(data.goalie_games([a.season - 1]))
     print(f"{len(finals)} finals through {a.date}; MoneyPuck last team game {tg['gameDate'].max()}", flush=True)
 
     played = finals.groupby("date").apply(lambda d: set(d["away"]) | set(d["home"])).to_dict()

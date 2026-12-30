@@ -22,6 +22,7 @@ import requests
 import streamlit as st
 
 import clv
+import lineups
 from power import FORM_GAMES, FORM_WEIGHT, fmt_rec, power_rankings, team_form
 import odds_feeds
 from model_core import (  # model math lives in model_core.py so the backtest runs the same code
@@ -115,10 +116,13 @@ B2B_BADGE = " <span class='badge b2b'>B2B</span>"
 BACKUP_BADGE = " <span class='badge backup'>BACKUP</span>"
 SMALL_SAMPLE_BADGE = " <span class='badge bal'>&lt;5 GP</span>"
 CONFIRMED_BADGE = " <span class='badge conf'>✓ CONFIRMED</span>"
+LIKELY_BADGE = " <span class='badge lowev'>LIKELY</span>"
+EXPECTED_BADGE = " <span class='badge bal'>NOT CONFIRMED</span>"
 
 
 def goalie_badges(gl):
-    return (CONFIRMED_BADGE if gl.get("source") == "confirmed" else "") + (BACKUP_BADGE if gl["is_backup"] else "")
+    src = {"confirmed": CONFIRMED_BADGE, "likely": LIKELY_BADGE, "projected": EXPECTED_BADGE, "b2b": EXPECTED_BADGE}
+    return src.get(gl.get("source"), "") + (BACKUP_BADGE if gl["is_backup"] else "")
 
 
 # ----------------------------------------------------------------------------
@@ -133,6 +137,41 @@ def load_moneypuck(season):
         resp.raise_for_status()
         out[name] = pd.read_csv(io.StringIO(resp.text))
     return out["teams"], out["goalies"], out["skaters"]
+
+
+@st.cache_data(ttl=6 * 3600, show_spinner=False)
+def _prev_goalies(season):
+    resp = requests.get(f"{MP_BASE}/{season - 1}/regular/goalies.csv", headers=HEADERS, timeout=20)
+    resp.raise_for_status()
+    return pd.read_csv(io.StringIO(resp.text))
+
+
+def load_prev_goalies(season):
+    """Last season's goalie table, for the goalie rating. None if it can't load (then this season only)."""
+    try:
+        return _prev_goalies(season)
+    except Exception:  # noqa: BLE001  (not cached, so the next visit tries again)
+        return None
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def load_published_goalies(date_str):
+    """Starters published by DailyFaceoff and ESPN: {team: {name, status, src}}. Empty if both are down."""
+    return lineups.fetch_goalies(date_str)
+
+
+@st.cache_data(ttl=1800, show_spinner=False)
+def load_team_news(teams):
+    """(DailyFaceoff lines by team, ESPN injuries by team) for tonight's teams."""
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(4) as ex:
+        lines = dict(zip(teams, ex.map(lineups.fetch_lines, teams)))
+    return lines, lineups.fetch_injuries() or {}
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def load_scratches(game_id):
+    return lineups.fetch_scratches(game_id) or {}
 
 
 @st.cache_data(ttl=300, show_spinner=False)
@@ -186,6 +225,11 @@ def starter_goalie_id(box, side):
     for p in box.get("playerByGameStats", {}).get(side, {}).get("goalies", []):
         if p.get("starter"):
             return p.get("playerId")
+    if box.get("gameState") in ("FINAL", "OFF"):   # flag missing on a finished game: the goalie who played the most
+        mins = {p.get("playerId"): int(str(p.get("toi") or "0").split(":")[0] or 0)
+                for p in box.get("playerByGameStats", {}).get(side, {}).get("goalies", [])}
+        if mins and max(mins.values()) > 0:
+            return max(mins, key=mins.get)
     return None
 
 
@@ -230,7 +274,7 @@ def season_record(season, start_str, end_str):
     rows = []
     for g in finals:
         prev = (datetime.date.fromisoformat(g["date"]) - datetime.timedelta(days=1)).isoformat()
-        m = Model(teams_df, goalies_df, skaters_df, played.get(prev, set()))
+        m = Model(teams_df, goalies_df, skaters_df, played.get(prev, set()), goalies_prev=load_prev_goalies(season))
         try:
             sim = m.simulate_game(g["away"], g["home"], m.get_goalie(g["away"]), m.get_goalie(g["home"]), seed=g["id"] % 100000)
         except Exception:  # noqa: BLE001
@@ -444,7 +488,7 @@ def daily_top_players(season, date_str, top_n=50):
     day = datetime.date.fromisoformat(date_str)
     prev = (day - datetime.timedelta(days=1)).isoformat()
     day_games = [g for g in games_on(load_schedule(date_str), date_str)]
-    m = Model(teams_df, goalies_df, skaters_df, teams_played_on(load_schedule(prev), prev))
+    m = Model(teams_df, goalies_df, skaters_df, teams_played_on(load_schedule(prev), prev), goalies_prev=load_prev_goalies(season))
     rows = []
     for g in day_games:
         try:
@@ -1279,7 +1323,7 @@ except Exception as exc:  # noqa: BLE001
 
 games = games_on(sched, date_str)
 b2b_teams = teams_played_on(sched_prev, prev_str)
-model = Model(teams_df, goalies_df, skaters_df, b2b_teams)
+model = Model(teams_df, goalies_df, skaters_df, b2b_teams, goalies_prev=load_prev_goalies(SEASON))
 
 st_html(
     f"<div class='meta'>📅 <b>{slate_date:%a %b %-d}</b> · {len(games)} games"
@@ -1323,15 +1367,48 @@ for g in games:
             pass
 
 
+# Published starters, injuries and scratches: only for tonight and later. Past nights use the box score.
+published_goalies, team_news, league_injuries, last_starters = {}, {}, {}, {}
+if slate_date >= est_now.date():
+    published_goalies = load_published_goalies(date_str)
+    team_news, league_injuries = load_team_news(tuple(slate_teams))
+    for pg in games_on(sched_prev, prev_str):       # who started last night, for teams on a back-to-back
+        if b2b_teams & {pg["away"], pg["home"]} & set(slate_teams):
+            try:
+                pbox = load_final_boxscore(pg["id"])
+            except Exception:  # noqa: BLE001
+                continue
+            for s_, k_ in (("away", "awayTeam"), ("home", "homeTeam")):
+                last_starters[pg[s_]] = starter_goalie_id(pbox, k_)
+
+
 def resolve_goalie(g, side, use_override=True):
-    """Manual override > NHL-confirmed starter > projected #1 (most GP)."""
+    """Manual override > NHL box score > published starter > on a back-to-back, not last night's starter > most GP."""
     abbr = g[side]
     box_side = "awayTeam" if side == "away" else "homeTeam"
     return model.get_goalie(
         abbr,
         overrides.get(abbr) if use_override else None,
         starter_goalie_id(boxes.get(g["id"]), box_side),
+        published=published_goalies.get(abbr),
+        not_goalie_id=last_starters.get(abbr) if abbr in b2b_teams else None,
     )
+
+
+def ruled_out(team):
+    """Name keys of a team's skaters listed as injured. DailyFaceoff's current lines beat an ESPN 'Out'."""
+    news = team_news.get(team) or {}
+    espn = {k for k, st_ in league_injuries.get(team, {}).items() if st_.lower() in lineups.OUT_STATUSES}
+    return set(news.get("out", ())) | (espn - set(news.get("lineup", ())))
+
+
+with settings:
+    if slate_date >= est_now.date():
+        n_conf = sum(1 for t in slate_teams if (published_goalies.get(t) or {}).get("status") == "confirmed")
+        n_lines = sum(1 for t in slate_teams if team_news.get(t))
+        st.caption(f"{'✅' if published_goalies else '❌'} Starting goalies: {n_conf} of {len(slate_teams)} confirmed "
+                   f"(DailyFaceoff, ESPN)  \n{'✅' if n_lines or league_injuries else '❌'} Injuries: "
+                   f"{n_lines} of {len(slate_teams)} team pages, ESPN {'ok' if league_injuries else 'down'}")
 
 
 # DraftKings lines: free feeds (ESPN game lines, DK props), then the screenshot lines file, then The Odds API
@@ -1488,8 +1565,8 @@ def h2h_html(ra, rb, sim, away, home, form):
     )
     rec_a = f" · {fmt_rec(fa['rec'])}" if fa else ""
     rec_b = f" · {fmt_rec(fb['rec'])}" if fb else ""
-    ga_lbl = f"{ra['goalie']['name']}{goalie_badges(ra['goalie'])}"
-    gb_lbl = f"{rb['goalie']['name']}{goalie_badges(rb['goalie'])}"
+    ga_lbl = f"{ra['goalie']['name']}"
+    gb_lbl = f"{rb['goalie']['name']}"
     series = ""
     if fa:
         meet = [x for x in fa["games"] if x["opp"] == tb]
@@ -1529,7 +1606,7 @@ with power_box:
         except Exception:  # noqa: BLE001
             finals_pw = []
         form = team_form(finals_pw)
-        neutral = Model(teams_df, goalies_df, skaters_df, set())   # no B2B: these are season-long ratings
+        neutral = Model(teams_df, goalies_df, skaters_df, set(), goalies_prev=load_prev_goalies(SEASON))   # no B2B: these are season-long ratings
         ranks = power_rankings(neutral, form)
         by_team = {r["team"]: r for r in ranks}
 
@@ -1575,13 +1652,25 @@ def project_game(g):
     box = boxes.get(g["id"])
     a_ids, h_ids = dressed_ids(box, "awayTeam") if box else None, dressed_ids(box, "homeTeam") if box else None
     lineup_src = "tonight's dressed lineups" if (a_ids and h_ids) else "current NHL rosters"
-    a_ids = a_ids or load_roster(aa)
-    h_ids = h_ids or load_roster(ha)
+    if not (a_ids and h_ids) and g["start"] <= _soon:   # official scratches, posted shortly before puck drop
+        scr = load_scratches(g["id"])
+    else:
+        scr = {}
+    a_drop = set() if a_ids else ruled_out(aa)
+    h_drop = set() if h_ids else ruled_out(ha)
+    a_ids = a_ids or (load_roster(aa) or set()) - scr.get("away", set())
+    h_ids = h_ids or (load_roster(ha) or set()) - scr.get("home", set())
+    if a_drop or h_drop:
+        lineup_src = "current NHL rosters minus injured players"
     if not (a_ids and h_ids):
         lineup_src = "MoneyPuck season data (roster unavailable)"
     ag, hg = resolve_goalie(g, "away"), resolve_goalie(g, "home")
     df_a = model.project_skaters(aa, ha, False, hg["adj60"], player_ids=a_ids)
     df_h = model.project_skaters(ha, aa, True, ag["adj60"], player_ids=h_ids)
+    if a_drop:
+        df_a = df_a[~df_a["name"].map(norm_name).isin(a_drop)]
+    if h_drop:
+        df_h = df_h[~df_h["name"].map(norm_name).isin(h_drop)]
     return ag, hg, df_a, df_h, lineup_src
 
 
@@ -2439,7 +2528,7 @@ def grade_best_bets(season, date_str, today_str):
     teams_df, goalies_df, skaters_df = load_moneypuck(season)
     day = datetime.date.fromisoformat(date_str)
     prev = (day - datetime.timedelta(days=1)).isoformat()
-    m = Model(teams_df, goalies_df, skaters_df, teams_played_on(load_schedule(prev), prev))
+    m = Model(teams_df, goalies_df, skaters_df, teams_played_on(load_schedule(prev), prev), goalies_prev=load_prev_goalies(season))
     rows = []
     for g in games_on(load_schedule(date_str), date_str):
         try:

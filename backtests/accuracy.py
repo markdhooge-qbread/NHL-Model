@@ -109,6 +109,7 @@ def run(season, n_sims, min_gp, today):
     results = data.nhl_results(season, today)
     tg = data.team_games([season], refresh=True)
     gg = data.goalie_games([season], refresh=True)
+    g_prev = asof.goalies_season(data.goalie_games([season - 1]))
     sg = skater_games(season)
     print(f"{len(results)} finals, {tg['gameId'].nunique()} MoneyPuck team games, {len(sg)} skater rows", flush=True)
     tg_idx = tg.set_index(["gameId", "playerTeam", "situation"]).sort_index()
@@ -125,7 +126,7 @@ def run(season, n_sims, min_gp, today):
         prev = (datetime.date.fromisoformat(date_str) - datetime.timedelta(days=1)).isoformat()
         b2b = played.get(prev, set())
         gp = teams[teams["situation"] == "all"].set_index("team")["games_played"]
-        m = Model(teams, goalies, skaters, b2b, n_sims=n_sims)
+        m = Model(teams, goalies, skaters, b2b, n_sims=n_sims, goalies_prev=g_prev)
         m_old = Model(teams, goalies, skaters, b2b, params=PRE_PR20, n_sims=n_sims)
         # naive per-game averages for the player baseline
         sk_pg = skaters[skaters["situation"] == "all"].set_index(["playerId", "team"])

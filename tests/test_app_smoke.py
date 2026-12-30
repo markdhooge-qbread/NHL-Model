@@ -247,3 +247,37 @@ def test_bets_record_counts_only_picks_that_beat_the_cut(fake_world, monkeypatch
     assert not at.exception, [e.value for e in at.exception]
     assert any(e.label == "💵 Bets: 1-0 · +1.00u" for e in at.expander)
     assert "Bet: <b>EDM @ TBL O 5.5 +100</b>" in next(m.value for m in at.markdown if "Last night" in m.value)
+
+
+def test_published_starter_and_injuries_reach_the_page(fake_world, monkeypatch):
+    """A confirmed backup from DailyFaceoff replaces the assumed #1, and an injured skater drops out of the props."""
+    base = requests.get
+
+    def page(props):
+        return Resp(text='<script id="__NEXT_DATA__" type="application/json">'
+                         + json.dumps({"props": {"pageProps": props}}) + "</script>")
+
+    def get(url, *a, **kw):
+        if "dailyfaceoff.com/starting-goalies" in url:
+            return page({"data": [{"awayTeamSlug": "toronto-maple-leafs", "awayGoalieName": "TOR Backup",
+                                   "awayNewsStrengthName": "Confirmed", "homeTeamSlug": "boston-bruins",
+                                   "homeGoalieName": "BOS Starter", "homeNewsStrengthName": None}]})
+        if url.endswith("toronto-maple-leafs/line-combinations"):
+            return page({"combinations": {"players": [
+                {"name": "TOR Skater0", "groupIdentifier": "ir", "injuryStatus": "ir"},
+                {"name": "TOR Skater1", "groupIdentifier": "f1", "injuryStatus": None}]}})
+        return base(url, *a, **kw)
+
+    monkeypatch.setattr(requests, "get", get)
+    import streamlit as st
+    st.cache_data.clear()
+    at = AppTest.from_file(os.path.join(ROOT, "app.py"), default_timeout=180)
+    at.secrets["GITHUB_TOKEN"] = "test"
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    text = " ".join(m.value for m in at.markdown)
+    assert "TOR Backup (4 GP)" in text and "CONFIRMED" in text
+    assert any("1 of 4 confirmed" in c.value for c in at.caption)
+    players = at.selectbox(key="search_player").options
+    assert any("TOR Skater1" in p for p in players) and not any("TOR Skater0" in p for p in players)
+    st.cache_data.clear()
