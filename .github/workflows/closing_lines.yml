@@ -10,9 +10,6 @@ on:
     - cron: "11 18 * * *"
     - cron: "52 21 * * *"
   workflow_dispatch:
-  push:
-    branches: ["claude/**"]
-    paths: ["closing_lines.py", ".github/workflows/closing_lines.yml"]
 permissions:
   contents: write
   actions: write   # to start the next run
