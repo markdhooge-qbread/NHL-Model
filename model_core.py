@@ -18,8 +18,9 @@ DEFAULT_PARAMS = {
     "b2b_off": 0.94,          # 6% offensive drag for a team on a back-to-back
     "b2b_def": 1.04,          # 4% defensive fatigue penalty (opponent of a B2B team gains)
     "home_ice": 0.035,        # home 5v5 rate x (1 + this), away x (1 - this): 1.035 / 0.965
-    "other_a": 0.36,          # away goals not in 5v5 or 5v4 xG (4v4, 3v3, empty net, 5v3 ...). 0.16, then 0.24 (Nov 27)
-    "other_h": 0.405,         # same for the home team. 0.18, then 0.27 (Nov 27)
+    "other_a": 0.41,          # away goals not in 5v5 or 5v4 xG (4v4, 3v3, empty net, 5v3 ...). 0.16, 0.24 (Nov 27),
+                              # 0.36 (Dec 1), +0.05 on Dec 30 2026 to hold game totals after the PP minutes fix
+    "other_h": 0.455,         # same for the home team. 0.18, 0.27 (Nov 27), 0.405 (Dec 1)
     "lam_floor": 0.8,         # minimum team lambda
     "ot_xg_weight": 0.60,     # OT/SO: away win chance = weight x away 5v5 xG share + base
     "ot_base": 0.20,
@@ -29,8 +30,21 @@ DEFAULT_PARAMS = {
     "backup_drag": -0.10,     # ... then take this extra drag
     "p1_share": 0.30,         # share of regulation goals scored in the 1st period
     "f10_share": 0.48,        # share of 1st-period goals scored in its first 10 minutes
-    "pts_prior_games": 5.0,   # projected points regress toward the league F / D points per game as if the player
-                              # had this many extra average games (Dec 18 2026: low projections were overconfident)
+    # Power-play minutes (Dec 30 2026; was 5.2 + 0.65 per penalty, about 1.2 minutes per team too many)
+    "pp_base": 4.05,          # PP minutes for an average pair of teams
+    "pp_slope": 0.40,         # extra minutes per penalty/60 above 3.3, for penalties drawn and for the opponent's taken
+    "pp_home": 0.27,          # extra PP minutes for the home team
+    # Player projections (Dec 30 2026). Fitted on 2024-25 and 2025-26, checked on 2026-27; see
+    # backtests/results/player_projections.md. Each per-60 rate = this season + prior_w x last season
+    # + "minutes" of an average player at his position (F, D). Fewer minutes = trust his own numbers more.
+    "sog_min_f": 125.0, "sog_min_d": 160.0, "sog_prior_w": 0.40, "sog_scale": 0.97,
+    "goal_min_f": 180.0, "goal_min_d": 680.0, "goal_prior_w": 0.55, "goal_scale": 0.98,
+    "goal_own_w": 0.58,       # goal rate = 58% own (regressed) goals + 42% own expected goals
+    "pts_min_f": 130.0, "pts_min_d": 260.0, "pts_prior_w": 0.55, "pts_scale": 0.98,
+    # Matchup: opponent rate vs league, to this power (1 = full adjustment, 0 = none); then venue, B2B, goalie
+    "sog_opp": 0.65, "sog_venue": 0.017, "sog_b2b": 0.975,
+    "score_opp": 0.65, "pts_opp": 0.70, "score_venue": 0.035, "score_b2b": 0.93, "pts_b2b": 0.935, "score_opp_b2b": 1.04,
+    "score_goalie": 0.30,     # share of the opposing goalie's GSAx/60 (per 3 goals) that reaches a player's goals and points
 }
 GAMMA_SHAPE = DEFAULT_PARAMS["gamma_shape"]
 B2B_OFF = DEFAULT_PARAMS["b2b_off"]
@@ -138,6 +152,31 @@ def win_prob(lam_for, lam_against, ot_share=0.5, max_goals=15):
     return win + tie * ot_share
 
 
+PRIOR_COLS = ["icetime", "I_F_shotsOnGoal", "I_F_xGoals", "I_F_goals", "I_F_primaryAssists", "I_F_secondaryAssists"]
+
+
+def add_prior_season(skaters_df, last_df):
+    """Attach each skater's last-season totals (all situations) as prior_* columns; 0 if he didn't play."""
+    cols = [c for c in PRIOR_COLS if c in last_df.columns]
+    last = last_df[last_df["situation"] == "all"].groupby("playerId")[cols].sum().add_prefix("prior_")
+    base = skaters_df.drop(columns=[c for c in skaters_df.columns if c.startswith("prior_")])
+    out = base.merge(last, left_on="playerId", right_index=True, how="left")
+    out[list(last.columns)] = out[list(last.columns)].fillna(0.0)
+    return out
+
+
+def _num(v):
+    """A number, with None / NaN as 0."""
+    return 0.0 if v is None or v != v else float(v)
+
+
+def _stat_cols(df):
+    """MoneyPuck columns that add up to each stat (xG stands in for goals if the goals column is missing)."""
+    goals = "I_F_goals" if "I_F_goals" in df.columns else "I_F_xGoals"
+    return {"sog": ["I_F_shotsOnGoal"], "xg": ["I_F_xGoals"], "goals": [goals],
+            "pts": [goals, "I_F_primaryAssists", "I_F_secondaryAssists"]}
+
+
 class Model:
     def __init__(self, teams_df, goalies_df, skaters_df, b2b_teams, params=None, n_sims=N_SIMS):
         self.p = {**DEFAULT_PARAMS, **(params or {})}
@@ -205,6 +244,12 @@ class Model:
             adj60 = (raw60 * toi) / (toi + P["starter_prior"])
         return {"name": target, "label": f"{target} ({gp} GP)", "adj60": adj60, "is_backup": is_backup, "source": source}
 
+    def pp_minutes(self, drawn60, opp_taken60, home):
+        """Projected 5v4 minutes for a team. home: 1 home, 0 away, 0.5 neutral ice."""
+        P = self.p
+        m = P["pp_base"] + ((drawn60 - 3.3) + (opp_taken60 - 3.3)) * P["pp_slope"] + P["pp_home"] * home
+        return float(np.clip(m, 2.5, 7.5))
+
     # -- Game simulation ----------------------------------------------------
     def simulate_game(self, aa, ha, ag, hg, seed=42):
         P = self.p
@@ -212,8 +257,8 @@ class Model:
         a, h = self.get_team(aa), self.get_team(ha)
         a_b2b, h_b2b = aa in self.b2b, ha in self.b2b
 
-        app_m = float(np.clip(5.2 + (a["drawn60"] - 3.3) * 0.65 + (h["taken60"] - 3.3) * 0.65, 2.5, 9.5))
-        hpp_m = float(np.clip(5.2 + (h["drawn60"] - 3.3) * 0.65 + (a["taken60"] - 3.3) * 0.65, 2.5, 9.5))
+        app_m = self.pp_minutes(a["drawn60"], h["taken60"], 0.0)
+        hpp_m = self.pp_minutes(h["drawn60"], a["taken60"], 1.0)
         ev_m = max(60.0 - app_m - hpp_m, 42.0)
 
         a5_rate = a["xgf60"] * (h["xga60"] / self.LG_XG5) * (1 - P["home_ice"]) * (B2B_OFF if a_b2b else 1.0) * (B2B_DEF if h_b2b else 1.0)
@@ -268,8 +313,8 @@ class Model:
         P = self.p
         t = self.get_team(abbr)
         g = goalie or self.get_goalie(abbr)
-        pp_m = float(np.clip(5.2 + (t["drawn60"] - 3.3) * 0.65, 2.5, 9.5))
-        pk_m = float(np.clip(5.2 + (t["taken60"] - 3.3) * 0.65, 2.5, 9.5))
+        pp_m = self.pp_minutes(t["drawn60"], 3.3, 0.5)
+        pk_m = self.pp_minutes(3.3, t["taken60"], 0.5)
         ev_m = max(60.0 - pp_m - pk_m, 42.0)
         other = (P["other_a"] + P["other_h"]) / 2.0
         ev_gf, ev_ga = t["xgf60"] * ev_m / 60.0, t["xga60"] * ev_m / 60.0
@@ -286,38 +331,33 @@ class Model:
         }
 
     # -- Player props -------------------------------------------------------
-    def position_points_pg(self):
-        """League points per game for forwards and defensemen, from the skater table's 'all' rows."""
-        if getattr(self, "_pos_pts", None) is not None:
-            return self._pos_pts
-        sk = self.skaters_df
-        a = sk[sk["situation"] == "all"]
-        out = {"F": None, "D": None}
-        if "I_F_points" in a:
-            pts = a["I_F_points"]
-        elif "I_F_goals" in a:
-            pts = a["I_F_goals"] + a["I_F_primaryAssists"] + a["I_F_secondaryAssists"]
-        else:
-            pts = None
-        if pts is not None:
-            for key, mask in (("D", a["position"] == "D"), ("F", a["position"] != "D")):
-                g = a.loc[mask, "games_played"].sum()
-                out[key] = float(pts[mask].sum() / g) if g > 0 else None
-        self._pos_pts = out
-        return out
+    def position_rates(self):
+        """League per-minute shots, goals, xG and points for forwards and defensemen ('all' rows)."""
+        if getattr(self, "_pos_rates", None) is None:
+            a = self.skaters_df[self.skaters_df["situation"] == "all"]
+            out = {}
+            for key, g in (("D", a[a["position"] == "D"]), ("F", a[a["position"] != "D"])):
+                mins = g["icetime"].sum() / 60.0
+                out[key] = {k: (float(sum(g[c].sum() for c in cols)) / mins if mins > 0 else 0.0)
+                            for k, cols in _stat_cols(a).items()}
+            self._pos_rates = out
+        return self._pos_rates
 
     def project_skaters(self, team_abbr, opp_abbr, is_home, opp_gsax60, apply_b2b=True, player_ids=None):
+        """SOG, goals and points for each skater: a regressed per-minute rate x his average ice time x the matchup.
+        Uses last season too when the skater table has prior_* columns (add_prior_season)."""
+        P = self.p
         opp = self.get_team(opp_abbr)
         is_b2b = apply_b2b and team_abbr in self.b2b
         opp_b2b = apply_b2b and opp_abbr in self.b2b
-        P = self.p
-        B2B_OFF, B2B_DEF = P["b2b_off"], P["b2b_def"]
-        venue = (1 + P["home_ice"]) if is_home else (1 - P["home_ice"])
+        side = 1.0 if is_home else -1.0
 
-        pace_mult = (opp["ca60"] / self.LG_CA60) * venue * (0.95 if is_b2b else 1.0)
-        xg_mult = (opp["xga60"] / self.LG_XG5) * venue * (B2B_OFF if is_b2b else 1.0) * (B2B_DEF if opp_b2b else 1.0)
-        pp_mult = opp["pk_xga60"] / self.LG_XGPP
-        goalie_mult = max(1.0 - (opp_gsax60 / 3.0), 0.75)
+        shots_vs, xg_vs = opp["ca60"] / self.LG_CA60, opp["xga60"] / self.LG_XG5
+        sog_mult = P["sog_scale"] * shots_vs ** P["sog_opp"] * (1 + side * P["sog_venue"]) * (P["sog_b2b"] if is_b2b else 1.0)
+        common = ((1 + side * P["score_venue"]) * (P["score_opp_b2b"] if opp_b2b else 1.0)
+                  * max(1.0 - P["score_goalie"] * opp_gsax60 / 3.0, 0.75))
+        goal_mult = P["goal_scale"] * xg_vs ** P["score_opp"] * common * (P["score_b2b"] if is_b2b else 1.0)
+        pts_mult = P["pts_scale"] * xg_vs ** P["pts_opp"] * common * (P["pts_b2b"] if is_b2b else 1.0)
 
         sk = self.skaters_df
         pool = sk[(sk["team"] == self.to_mp(team_abbr)) & (sk["games_played"] >= 1)]
@@ -327,31 +367,33 @@ class Model:
             if not in_lineup.empty:
                 pool = in_lineup
         s_all = pool[pool["situation"] == "all"]
-        s_5v5 = pool[pool["situation"] == "5on5"].set_index("playerId")
         s_pp = pool[pool["situation"] == "5on4"].set_index("playerId")
-
-        pos_pts = self.position_points_pg()
-        prior_g = P["pts_prior_games"]
+        stat_cols, league = _stat_cols(sk), self.position_rates()
+        has_goals = "I_F_goals" in sk.columns
 
         rows = []
         for _, p in s_all.iterrows():
             pid, gp = p["playerId"], max(int(p["games_played"]), 1)
-            toi_pg = (p["icetime"] / 60.0) / gp
-            p5 = s_5v5.loc[pid] if pid in s_5v5.index else None
-            ppp = s_pp.loc[pid] if pid in s_pp.index else None
-            ev_pg = ((p5["icetime"] / 60.0) / gp) if p5 is not None else toi_pg * 0.85
-            pp_pg = ((ppp["icetime"] / 60.0) / gp) if ppp is not None else 0.0
-            all_hrs = max(p["icetime"] / 3600.0, 0.1)
+            mins = p["icetime"] / 60.0
+            toi_pg = mins / gp
+            pp_pg = s_pp.loc[pid, "icetime"] / 60.0 / gp if pid in s_pp.index else 0.0
+            pos = "D" if p["position"] == "D" else "F"
+            last_mins = _num(p.get("prior_icetime")) / 60.0
 
-            sog = (p["I_F_shotsOnGoal"] / all_hrs) * (toi_pg / 60.0) * pace_mult
-            ixg_5v5 = (p5["I_F_xGoals"] / max(p5["icetime"] / 3600.0, 0.1)) if p5 is not None else 0.0
-            ixg_pp = (ppp["I_F_xGoals"] / max(ppp["icetime"] / 3600.0, 0.05)) if (ppp is not None and ppp["icetime"] > 60) else 0.0
-            xg = ((ixg_5v5 * (ev_pg / 60.0) * xg_mult) + (ixg_pp * (pp_pg / 60.0) * pp_mult)) * goalie_mult
-            ast = ((p["I_F_primaryAssists"] + p["I_F_secondaryAssists"]) / all_hrs) * (toi_pg / 60.0) * xg_mult
-            pts = xg + ast
-            prior = pos_pts["D" if p["position"] == "D" else "F"]
-            if prior is not None and prior_g > 0:
-                pts = (pts * gp + prior * prior_g) / (gp + prior_g)
+            def rate(stat, prior_w, avg_mins):
+                own = sum(p[c] for c in stat_cols[stat])
+                last = sum(_num(p.get(f"prior_{c}")) for c in stat_cols[stat])
+                den = mins + prior_w * last_mins + avg_mins
+                return (own + prior_w * last + avg_mins * league[pos][stat]) / den if den > 0 else 0.0
+
+            avg = "d" if pos == "D" else "f"
+            sog = rate("sog", P["sog_prior_w"], P[f"sog_min_{avg}"]) * toi_pg * sog_mult
+            xg_rate = rate("xg", P["goal_prior_w"], 0.0)
+            if has_goals:
+                own_w = P["goal_own_w"]
+                xg_rate = (1 - own_w) * xg_rate + own_w * rate("goals", P["goal_prior_w"], P[f"goal_min_{avg}"])
+            xg = xg_rate * toi_pg * goal_mult
+            pts = rate("pts", P["pts_prior_w"], P[f"pts_min_{avg}"]) * toi_pg * pts_mult
             rows.append({
                 "playerId": pid, "name": names.get(pid, p["name"]), "pos": p["position"], "gp": gp,
                 "toi": toi_pg, "pp": pp_pg, "sog": sog, "xg": xg,

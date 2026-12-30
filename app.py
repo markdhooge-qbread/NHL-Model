@@ -25,7 +25,7 @@ import clv
 from power import FORM_GAMES, FORM_WEIGHT, fmt_rec, power_rankings, team_form
 import odds_feeds
 from model_core import (  # model math lives in model_core.py so the backtest runs the same code
-    B2B_DEF, B2B_OFF, GAMMA_SHAPE, N_SIMS, Model, american_to_prob, implied_3way, implied_no_vig, line_probs,
+    B2B_DEF, B2B_OFF, GAMMA_SHAPE, N_SIMS, Model, add_prior_season, american_to_prob, implied_3way, implied_no_vig, line_probs,
     prop_pick_probs,
     pmf_over_under, prob_to_american, win_prob,
 )
@@ -124,6 +124,22 @@ def goalie_badges(gl):
 # ----------------------------------------------------------------------------
 # Data loading
 # ----------------------------------------------------------------------------
+@st.cache_data(ttl=86400, show_spinner=False)
+def _fetch_skaters(season):
+    resp = requests.get(f"{MP_BASE}/{season}/regular/skaters.csv", headers=HEADERS, timeout=20)
+    resp.raise_for_status()
+    return pd.read_csv(io.StringIO(resp.text))
+
+
+def load_last_season_skaters(season):
+    """Last season's skater totals steady the player projections. Without them the site still works, on this
+    season alone; a failed download isn't cached, so it's retried."""
+    try:
+        return _fetch_skaters(season)
+    except Exception:  # noqa: BLE001
+        return None
+
+
 @st.cache_data(ttl=1800, show_spinner="Loading MoneyPuck data...")
 def load_moneypuck(season):
     out = {}
@@ -132,6 +148,9 @@ def load_moneypuck(season):
         resp = requests.get(url, headers=HEADERS, timeout=20)
         resp.raise_for_status()
         out[name] = pd.read_csv(io.StringIO(resp.text))
+    last = load_last_season_skaters(season - 1)
+    if last is not None:
+        out["skaters"] = add_prior_season(out["skaters"], last)
     return out["teams"], out["goalies"], out["skaters"]
 
 

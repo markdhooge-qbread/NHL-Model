@@ -34,7 +34,7 @@ GRID = {
     "b2b_off": [0.90, 0.94, 0.97, 1.00],
     "b2b_def": [1.00, 1.02, 1.04, 1.06],
     "home_ice": [0.0, 0.02, 0.035, 0.05],
-    "other_goals": [0.0, 0.5, 1.0, 1.5],     # multiplier on the live "other goals" (+0.36 away / +0.405 home)
+    "other_goals": [0.0, 0.5, 1.0, 1.5],     # multiplier on the live "other goals" (+0.41 away / +0.455 home)
     "ot_xg_weight": [0.0, 0.3, 0.6, 0.9],    # OT base = (1 - weight) / 2, so an even game stays 50/50
     "starter_prior": [5.0, 15.0, 30.0, 60.0],
     "backup_prior": [10.0, 20.0, 40.0],
