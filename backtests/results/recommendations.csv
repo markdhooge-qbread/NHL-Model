@@ -1,14 +1,14 @@
 param,live,best_on_tuning,held_out_change,held_out_se,recommendation
 gamma_shape,1000000.0,1000000.0,0.0,0.0,Keep: nothing beat the live value on the tuning seasons.
-b2b_off,0.94,0.9,-0.000244181115452611,0.0003938371811343115,"Weak: 0.9 was a little better on both, but within noise. Keep."
-b2b_def,1.04,1.06,-1.8375437167546463e-05,0.0002141690323288101,"Weak: 1.06 was a little better on both, but within noise. Keep."
-home_ice,0.035,0.05,0.0008695270291099844,0.0006268920312567795,Keep: 0.05 won on tuning but not on the held-out season.
+b2b_off,0.94,0.9,-0.00019442824614766715,0.0004327935234034142,"Weak: 0.9 was a little better on both, but within noise. Keep."
+b2b_def,1.04,1.06,0.00010257937560670731,0.0002233076944169261,Keep: 1.06 won on tuning but not on the held-out season.
+home_ice,0.035,0.035,0.0,0.0,Keep: nothing beat the live value on the tuning seasons.
 other_goals,1.0,1.0,0.0,0.0,Keep: nothing beat the live value on the tuning seasons.
-ot_xg_weight,0.6,0.3,8.112235343177097e-06,0.00015574116680969508,Keep: 0.3 won on tuning but not on the held-out season.
-starter_prior,60.0,100.0,-0.0005913098227196981,0.00042242224257020144,"Weak: 100 was a little better on both, but within noise. Keep."
-backup_prior,60.0,100.0,-0.00024248764702759244,0.00030059572537823086,"Weak: 100 was a little better on both, but within noise. Keep."
-backup_mean,0.0,-0.18,-0.0011378065383254676,0.0007659598033835755,"Weak: -0.18 was a little better on both, but within noise. Keep."
-backup_drag,0.0,-0.1,-0.0008095059255884506,0.0006606716564879233,"Weak: -0.1 was a little better on both, but within noise. Keep."
-prev_season,1.0,0.5,-0.0005847179009119817,0.00048496126483131975,"Weak: 0.5 was a little better on both, but within noise. Keep."
+ot_xg_weight,0.6,0.0,-4.696383412048773e-05,0.00031256325680433856,"Weak: 0 was a little better on both, but within noise. Keep."
+starter_prior,60.0,100.0,-0.00045815509192031193,0.00042526337189193776,"Weak: 100 was a little better on both, but within noise. Keep."
+backup_prior,60.0,100.0,-0.0002680292283751406,0.000291954614275142,"Weak: 100 was a little better on both, but within noise. Keep."
+backup_mean,0.0,-0.18,-0.0010530549115772888,0.000773311792789688,"Weak: -0.18 was a little better on both, but within noise. Keep."
+backup_drag,0.0,-0.1,-0.0007197459782569257,0.0006685533014225991,"Weak: -0.1 was a little better on both, but within noise. Keep."
+prev_season,1.0,0.5,-0.0006309804163302518,0.0004818128457698836,"Weak: 0.5 was a little better on both, but within noise. Keep."
 p1_share,0.3,0.3,0.0,0.0,Keep: nothing beat the live value on the tuning seasons.
 f10_share,0.48,0.48,0.0,0.0,Keep: nothing beat the live value on the tuning seasons.
