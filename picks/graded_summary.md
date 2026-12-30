@@ -1,23 +1,24 @@
 # Graded picks
 
-Updated 2026-12-29. 1 unit flat at the saved DK price. Graded on NHL box scores.
+Updated 2026-12-30. 1 unit flat at the saved DK price. Graded on NHL box scores.
 
 | Group | Record | Hit % | Units | Bets |
 |---|---|---|---|---|
-| Top pick | 5-9 | 36% | -5.21u | 14 |
-| All Best bets candidates | 961-886 | 52% | -99.42u | 1847 |
-| Goal | 0-2 | 0% | -2.00u | 2 |
-| ML | 32-30 | 52% | -5.33u | 62 |
-| Pts | 484-447 | 52% | -52.81u | 931 |
-| SOG | 413-371 | 53% | -33.27u | 784 |
-| Total | 32-36 | 47% | -6.01u | 68 |
-| Totals: Overs | 10-14 | 42% | -4.62u | 24 |
-| Totals: Unders | 22-22 | 50% | -1.38u | 44 |
+| Top pick | 6-9 | 40% | -4.68u | 15 |
+| All Best bets candidates | 1100-1018 | 52% | -118.07u | 2118 |
+| Goal | 1-2 | 33% | +0.25u | 3 |
+| ML | 35-34 | 51% | -7.31u | 69 |
+| Pts | 557-508 | 52% | -57.26u | 1065 |
+| SOG | 472-436 | 52% | -48.54u | 908 |
+| Total | 35-38 | 48% | -5.21u | 73 |
+| Totals: Overs | 13-14 | 48% | -1.83u | 27 |
+| Totals: Unders | 22-24 | 48% | -3.38u | 46 |
 
 ## Top picks
 
 | Date | Pick | Odds | Result | Units |
 |---|---|---|---|---|
+| 2026-12-29 | Cutter Gauthier (ANA) U 1.5 Pts | -190 | hit | +0.53u |
 | 2026-12-28 | Jonathan Marchessault (NSH) U 0.5 Pts | -115 | miss | -1.00u |
 | 2026-12-27 | Andre Burakovsky (OTT) U 0.5 Pts | -160 | miss | -1.00u |
 | 2026-12-26 | Shea Theodore (VGK) U 0.5 Pts | -175 | miss | -1.00u |
@@ -51,3 +52,4 @@ Updated 2026-12-29. 1 unit flat at the saved DK price. Graded on NHL box scores.
 | 2026-12-26 | 141-112 | +0.42u |
 | 2026-12-27 | 94-67 | +10.23u |
 | 2026-12-28 | 76-66 | -1.49u |
+| 2026-12-29 | 139-132 | -18.66u |
