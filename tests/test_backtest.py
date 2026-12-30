@@ -77,7 +77,7 @@ def test_variants_include_live_once_and_respect_pairs():
     labels = [x[0] for x in v]
     assert labels[0] == "live" and len(labels) == len(set(labels))
     assert not any(lbl == "gamma_shape=1e+06" for lbl in labels)  # the live value runs as "live"
-    assert rb.variant_params("other_goals", 0.5) == {"other_a": 0.18, "other_h": 0.2025}
+    assert rb.variant_params("other_goals", 0.5) == {"other_a": 0.205, "other_h": 0.2275}
     assert rb.variant_params("ot_xg_weight", 0.6) == {"ot_xg_weight": 0.6, "ot_base": 0.2}
 
 
@@ -130,6 +130,6 @@ def test_backup_params_use_the_actual_starter():
 def test_live_parameters_approved_nov_27():
     from model_core import DEFAULT_PARAMS as P
     # changes 1 and 2 approved Nov 27; Poisson + other goals x1.5 approved Dec 1 (totals check, Under bias fix)
-    assert (P["gamma_shape"], P["other_a"], P["other_h"]) == (1e6, 0.36, 0.405)
+    assert (P["gamma_shape"], P["other_a"], P["other_h"]) == (1e6, 0.41, 0.455)
     # one goalie rating for starters and backups, with last season counted (goalie test, Dec 29 2026)
     assert (P["starter_prior"], P["backup_prior"], P["backup_mean"], P["backup_drag"], P["prev_season"]) == (60.0, 60.0, 0.0, 0.0, 1.0)

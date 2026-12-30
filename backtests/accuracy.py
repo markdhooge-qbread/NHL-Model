@@ -29,7 +29,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from backtests import asof, data, metrics  # noqa: E402
-from model_core import Model, line_probs  # noqa: E402
+from model_core import Model, add_prior_season, line_probs  # noqa: E402
 
 OUT = os.path.join(ROOT, "backtests", "results", "accuracy")
 PRE_PR20 = {"gamma_shape": 18.0, "other_a": 0.16, "other_h": 0.18}
@@ -111,6 +111,8 @@ def run(season, n_sims, min_gp, today):
     gg = data.goalie_games([season], refresh=True)
     g_prev = asof.goalies_season(data.goalie_games([season - 1]))
     sg = skater_games(season)
+    last = skater_games(season - 1)
+    last = last.groupby(["playerId", "situation"])[SK_SUM].sum().reset_index() if len(last) else None
     print(f"{len(results)} finals, {tg['gameId'].nunique()} MoneyPuck team games, {len(sg)} skater rows", flush=True)
     tg_idx = tg.set_index(["gameId", "playerTeam", "situation"]).sort_index()
     sk_all = sg[sg["situation"] == "all"]
@@ -123,6 +125,8 @@ def run(season, n_sims, min_gp, today):
             continue
         goalies = asof.goalies_asof(gg, date_str)
         skaters = skaters_asof(sg, date_str)
+        if last is not None and len(skaters):
+            skaters = add_prior_season(skaters, last)
         prev = (datetime.date.fromisoformat(date_str) - datetime.timedelta(days=1)).isoformat()
         b2b = played.get(prev, set())
         gp = teams[teams["situation"] == "all"].set_index("team")["games_played"]
@@ -367,7 +371,12 @@ def main(argv=None):
     ap.add_argument("--n-sims", type=int, default=10_000)
     ap.add_argument("--min-gp", type=int, default=5)
     ap.add_argument("--out", default=OUT)
+    ap.add_argument("--export", action="store_true",
+                    help="also write the per-game pregame inputs (props_data.py)")
     a = ap.parse_args(argv)
+    if a.export:
+        from backtests import props_data
+        props_data.main([])
     today = datetime.date.today()
     since = a.since or (today - datetime.timedelta(days=7)).isoformat()
     g, p = run(a.season, a.n_sims, a.min_gp, today)
