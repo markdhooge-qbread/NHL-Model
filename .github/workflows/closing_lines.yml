@@ -1,0 +1,41 @@
+name: Save closing lines
+# Saves DK lines about 30 and 5 minutes before every puck drop (closing_lines.py) to the picks-data branch.
+# GitHub starts scheduled runs hours late and skips many, so one run stays up, sleeping between saves, until the
+# last puck drop. Near GitHub's 6-hour job limit it starts the next run itself. The schedules below only have to
+# get the first run of the day going; extra runs wait in line and stop at once if nothing is left to save.
+on:
+  schedule:
+    - cron: "23 8 * * *"
+    - cron: "41 13 * * *"
+    - cron: "11 18 * * *"
+    - cron: "52 21 * * *"
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: ["closing_lines.py", ".github/workflows/closing_lines.yml"]
+permissions:
+  contents: write
+  actions: write   # to start the next run
+concurrency:
+  group: closing-lines-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  lines:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pandas requests
+      - name: Save lines before each puck drop
+        id: save
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python closing_lines.py
+      - name: Start the next run (saves left today)
+        if: steps.save.outputs.handoff == 'true' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/closing_lines.yml/dispatches" -f ref=main
