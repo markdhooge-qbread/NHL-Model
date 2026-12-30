@@ -1,9 +1,10 @@
-"""Tonight's starting goalies, power-play units, injuries and scratches from free public pages. No Streamlit here.
+"""Tonight's starting goalies, injuries and scratches from free public pages. No Streamlit here.
 
 Sources (all checked from GitHub's servers on Dec 29 2026):
   * DailyFaceoff starting goalies   one page a night, each starter marked Confirmed, Likely or unmarked
   * ESPN scoreboard                 the same thing as "probables"; the fallback when DailyFaceoff is down
-  * DailyFaceoff line combinations  one page a team: lines, power-play units, injured list, game-time decisions
+  * DailyFaceoff line combinations  one page a team: current lines and the injured list. (It has power-play
+                                  units too; backtests/pp_unit_test.py found no gain from them)
   * ESPN injuries                   one call for the league: Out, Injured Reserve, Day-To-Day
   * NHL right-rail                  official scratches, posted from about half an hour before puck drop
 
@@ -107,23 +108,18 @@ def fetch_goalies(date_str):
 
 # -- Lines, power-play units, injuries ---------------------------------------
 def parse_dfo_lines(html):
-    """{"pp": {name key: 1 or 2}, "out": {...}, "gtd": {...}, "source", "updated"} for one team, or None."""
+    """{"lineup": {name keys}, "out": {name keys}} for one team, or None."""
     c = _page_props(html).get("combinations") or {}
     if not c.get("players"):
         return None
-    pp, out, gtd, lineup = {}, set(), set(), set()
+    out, lineup = set(), set()
     for p in c["players"]:
         k, grp = norm_name(p.get("name")), str(p.get("groupIdentifier") or "")
-        if grp in ("pp1", "pp2"):
-            pp[k] = min(int(grp[-1]), pp.get(k, 9))
         if re.fullmatch(r"[fd]\d", grp):
             lineup.add(k)
         if str(p.get("injuryStatus") or "").lower() in OUT_STATUSES or grp == "ir":
             out.add(k)
-        if p.get("gameTimeDecision"):
-            gtd.add(k)
-    return {"pp": pp, "out": out, "gtd": gtd - out, "lineup": lineup, "source": c.get("sourceName") or "",
-            "updated": c.get("updatedAt") or ""}
+    return {"lineup": lineup, "out": out}
 
 
 def fetch_lines(team):

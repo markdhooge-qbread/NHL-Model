@@ -44,12 +44,12 @@ def test_espn_goalies_and_merge():
 
 
 def test_lines_injuries_scratches():
-    def p(name, grp, inj=None, gtd=False):
-        return {"name": name, "groupIdentifier": grp, "injuryStatus": inj, "gameTimeDecision": gtd}
+    def p(name, grp, inj=None):
+        return {"name": name, "groupIdentifier": grp, "injuryStatus": inj}
     r = L.parse_dfo_lines(page({"combinations": {"players": [
-        p("William Nylander", "f1"), p("William Nylander", "pp1"), p("Max Domi", "ir", "ir"), p("John Tavares", "f2", None, True)]}}))
-    assert r["pp"] == {"williamnylander": 1} and r["out"] == {"maxdomi"} and r["gtd"] == {"johntavares"}
-    assert "williamnylander" in r["lineup"] and L.parse_dfo_lines(page({})) is None
+        p("William Nylander", "f1"), p("William Nylander", "pp1"), p("Max Domi", "ir", "ir"), p("John Tavares", "f2")]}}))
+    assert r["out"] == {"maxdomi"} and r["lineup"] == {"williamnylander", "johntavares"}
+    assert L.parse_dfo_lines(page({})) is None
     inj = L.parse_espn_injuries({"injuries": [{"displayName": "Anaheim Ducks", "injuries": [
         {"status": "Out", "athlete": {"displayName": "Ville Husso"}}]}]})
     assert inj == {"ANA": {"villehusso": "Out"}}

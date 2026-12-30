@@ -16,7 +16,7 @@ for ds in (d, d + datetime.timedelta(days=1)):
 inj = lineups.fetch_injuries()
 for tm in ("TBL", "BOS", "UTA", "STL", "COL"):
     l = lineups.fetch_lines(tm)
-    print(tm, l and (l["source"], l["updated"], "pp1", [k for k, v in l["pp"].items() if v == 1], "out", l["out"], "gtd", l["gtd"], len(l["lineup"])), "espn", (inj or {}).get(tm))
+    print(tm, l and (l["out"], len(l["lineup"])), "espn", (inj or {}).get(tm))
 import requests
 for i in (2026020604, 2026020626):
     for _ in range(5):
