@@ -182,5 +182,5 @@ def prefetch(seasons, current=None, today=None):
     team_games(seasons)
     for s in sorted(set(seasons) | {min(seasons) - 1}):
         nhl_results(s, today)
-    for s in seasons:
+    for s in sorted(set(seasons) | {min(seasons) - 1}):  # the season before feeds the goalie rating
         goalie_games([s], refresh=(s == current))

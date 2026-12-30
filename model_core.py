@@ -5,6 +5,8 @@ Every tunable number lives in DEFAULT_PARAMS. app.py uses the defaults; the back
 variants to test one parameter at a time. Changing a default changes the live site.
 """
 import math
+import re
+import unicodedata
 
 import numpy as np
 import pandas as pd
@@ -24,10 +26,11 @@ DEFAULT_PARAMS = {
     "lam_floor": 0.8,         # minimum team lambda
     "ot_xg_weight": 0.60,     # OT/SO: away win chance = weight x away 5v5 xG share + base
     "ot_base": 0.20,
-    "starter_prior": 15.0,    # #1 goalie GSAx/60 regresses to 0 over this many hours of ice time
-    "backup_prior": 20.0,     # backups regress over this many hours ...
-    "backup_mean": -0.18,     # ... toward this GSAx/60 ...
-    "backup_drag": -0.10,     # ... then take this extra drag
+    "starter_prior": 60.0,    # goalie GSAx/60 regresses to 0 over this many hours of ice time (15 until Dec 2026)
+    "backup_prior": 60.0,     # the same for a goalie who isn't the #1 (20 until Dec 2026)
+    "backup_mean": 0.0,       # what a non-#1 goalie regresses toward (-0.18 until Dec 2026) ...
+    "backup_drag": 0.0,       # ... and extra drag on him (-0.10 until Dec 2026). Goalie test: both made totals worse
+    "prev_season": 1.0,       # weight of last season's ice time and GSAx in the rating (0 until Dec 2026)
     "p1_share": 0.30,         # share of regulation goals scored in the 1st period
     "f10_share": 0.48,        # share of 1st-period goals scored in its first 10 minutes
     # Power-play minutes (Dec 30 2026; was 5.2 + 0.65 per penalty, about 1.2 minutes per team too many)
@@ -44,7 +47,7 @@ DEFAULT_PARAMS = {
     # Matchup: opponent rate vs league, to this power (1 = full adjustment, 0 = none); then venue, B2B, goalie
     "sog_opp": 0.65, "sog_venue": 0.017, "sog_b2b": 0.975,
     "score_opp": 0.65, "pts_opp": 0.70, "score_venue": 0.035, "score_b2b": 0.93, "pts_b2b": 0.935, "score_opp_b2b": 1.04,
-    "score_goalie": 0.30,     # share of the opposing goalie's GSAx/60 (per 3 goals) that reaches a player's goals and points
+    "score_goalie": 0.70,     # share of the opposing goalie's GSAx/60 (per 3 goals) that reaches a player's goals and points
 }
 GAMMA_SHAPE = DEFAULT_PARAMS["gamma_shape"]
 B2B_OFF = DEFAULT_PARAMS["b2b_off"]
@@ -88,6 +91,12 @@ def prop_pick_probs(lam, line, gp):
         return None
     over, under, push = line_probs(lam, line)
     return min(over, PROP_P_CAP), min(under, PROP_P_CAP), push
+
+
+def name_key(name):
+    """'Jakub Dobeš' and 'Jakub Dobes' -> 'jakubdobes'."""
+    s = unicodedata.normalize("NFKD", str(name)).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]", "", s.lower())
 
 
 def american_to_prob(odds):
@@ -178,11 +187,12 @@ def _stat_cols(df):
 
 
 class Model:
-    def __init__(self, teams_df, goalies_df, skaters_df, b2b_teams, params=None, n_sims=N_SIMS):
+    def __init__(self, teams_df, goalies_df, skaters_df, b2b_teams, params=None, n_sims=N_SIMS, goalies_prev=None):
         self.p = {**DEFAULT_PARAMS, **(params or {})}
         self.n_sims = n_sims
         self.teams_df = teams_df
         self.goalies_df = goalies_df
+        self.goalies_prev = goalies_prev  # last season's goalies.csv; None = this season only
         self.skaters_df = skaters_df
         self.b2b = b2b_teams
         lg_5v5 = teams_df[teams_df["situation"] == "5on5"]
@@ -218,31 +228,66 @@ class Model:
         g = self.goalies_df
         return g[(g["situation"] == "all") & (g["team"] == self.to_mp(abbr))].sort_values("games_played", ascending=False)
 
-    def get_goalie(self, abbr, goalie_name=None, goalie_id=None):
-        """#1 starter (most GP) regresses to 0.00 GSAx/60 over 15 hours of ice time;
-        backups regress to -0.18 over 20 hours, then a -0.10 drag (see DEFAULT_PARAMS).
-        goalie_name (manual override) wins over goalie_id (NHL-confirmed starter)."""
+    def _goalie_totals(self, df, row):
+        """(hours, GSAx) in a goalies table for one goalie, all teams together."""
+        if df is None or df.empty:
+            return 0.0, 0.0
+        key = "playerId" if "playerId" in df.columns and row.get("playerId") is not None else "name"
+        d = df[(df["situation"] == "all") & (df[key] == row[key])]
+        return float(d["icetime"].sum()) / 3600.0, float((d["xGoals"] - d["goals"]).sum())
+
+    def _find_goalie(self, team_g, name=None, pid=None):
+        """A goalie's row: his team's table first, then the whole league (just traded), then last season's."""
+        for df in (team_g, self.goalies_df, self.goalies_prev):
+            if df is None or df.empty:
+                continue
+            d = df[df["situation"] == "all"]
+            if pid is not None:
+                hit = d[d["playerId"] == pid] if "playerId" in d.columns else d.iloc[:0]
+            else:
+                hit = d[d["name"].map(name_key) == name_key(name)]
+            if not hit.empty:
+                return hit.iloc[0].to_dict()
+        return None
+
+    def get_goalie(self, abbr, goalie_name=None, goalie_id=None, published=None, not_goalie_id=None):
+        """Tonight's goalie and his rating: goals saved above expected per 60, this season plus last season,
+        regressed toward 0 (see DEFAULT_PARAMS).
+        Who starts, best information first: goalie_name (manual override), goalie_id (NHL box score),
+        published = {"name", "status"} (DailyFaceoff / ESPN, 'confirmed' or 'likely'), then on a back-to-back the
+        most-used goalie other than not_goalie_id (last night's starter), then the most-used goalie."""
         P = self.p
         team_g = self.team_goalies(abbr)
-        if team_g.empty:
+        top = team_g.iloc[0].to_dict() if not team_g.empty else None
+        row, source = None, "projected"
+        if goalie_name:
+            row, source = self._find_goalie(team_g, name=goalie_name), "override"
+        if row is None and goalie_id is not None:
+            row, source = self._find_goalie(team_g, pid=goalie_id), "confirmed"
+        if row is None and published and published.get("status") in ("confirmed", "likely"):
+            source = published["status"]
+            row = self._find_goalie(team_g, name=published["name"]) or {"name": published["name"], "games_played": 0}
+        if row is None and not_goalie_id is not None and not team_g.empty and "playerId" in team_g.columns:
+            rest = team_g[team_g["playerId"] != not_goalie_id]
+            if not rest.empty:
+                row, source = rest.iloc[0].to_dict(), "b2b"
+        if row is None:
+            row, source = top, "projected"
+        if row is None:
             return {"name": "Unknown", "label": "Unknown", "adj60": 0.0, "is_backup": False, "source": "projected"}
-        starter = team_g.iloc[0]["name"]
-        source = "projected"
-        target = starter
-        if goalie_name in team_g["name"].values:
-            target, source = goalie_name, "override"
-        elif goalie_id is not None and "playerId" in team_g.columns and goalie_id in team_g["playerId"].values:
-            target, source = team_g[team_g["playerId"] == goalie_id].iloc[0]["name"], "confirmed"
-        g = team_g[team_g["name"] == target].iloc[0]
-        gp = int(g["games_played"])
-        toi = max(g["icetime"] / 3600.0, 0.1)
-        raw60 = (g["xGoals"] - g["goals"]) / toi
-        is_backup = target != starter
+        is_backup = top is not None and name_key(row["name"]) != name_key(top["name"])
+        h, s = self._goalie_totals(self.goalies_df, row)
+        ph, ps = self._goalie_totals(self.goalies_prev, row)
+        h, s = h + P["prev_season"] * ph, s + P["prev_season"] * ps
         if is_backup:
-            adj60 = ((raw60 * toi) + (P["backup_mean"] * P["backup_prior"])) / (toi + P["backup_prior"]) + P["backup_drag"]
+            adj60 = (s + P["backup_mean"] * P["backup_prior"]) / (h + P["backup_prior"]) + P["backup_drag"]
         else:
-            adj60 = (raw60 * toi) / (toi + P["starter_prior"])
-        return {"name": target, "label": f"{target} ({gp} GP)", "adj60": adj60, "is_backup": is_backup, "source": source}
+            adj60 = s / (h + P["starter_prior"])
+        g = self.goalies_df
+        here = g[(g["situation"] == "all") & (g["name"] == row["name"])] if g is not None and not g.empty else None
+        gp = int(here["games_played"].sum()) if here is not None else 0
+        return {"name": row["name"], "label": f"{row['name']} ({gp} GP)", "adj60": adj60, "is_backup": is_backup,
+                "source": source}
 
     def pp_minutes(self, drawn60, opp_taken60, home):
         """Projected 5v4 minutes for a team. home: 1 home, 0 away, 0.5 neutral ice."""

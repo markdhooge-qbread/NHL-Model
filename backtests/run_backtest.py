@@ -36,10 +36,11 @@ GRID = {
     "home_ice": [0.0, 0.02, 0.035, 0.05],
     "other_goals": [0.0, 0.5, 1.0, 1.5],     # multiplier on the live "other goals" (+0.41 away / +0.455 home)
     "ot_xg_weight": [0.0, 0.3, 0.6, 0.9],    # OT base = (1 - weight) / 2, so an even game stays 50/50
-    "starter_prior": [5.0, 15.0, 30.0, 60.0],
-    "backup_prior": [10.0, 20.0, 40.0],
+    "starter_prior": [15.0, 30.0, 60.0, 100.0],
+    "backup_prior": [20.0, 40.0, 60.0, 100.0],
     "backup_mean": [0.0, -0.18, -0.30],
     "backup_drag": [0.0, -0.10, -0.20],
+    "prev_season": [0.0, 0.5, 1.0],
     "p1_share": [0.27, 0.30, 0.33],
     "f10_share": [0.42, 0.48, 0.54],
 }
@@ -133,7 +134,7 @@ def baseline_record(pool, res):
     return rec
 
 
-def run_season(season, results, prev_results, team_games, goalie_games, var_list, n_sims):
+def run_season(season, results, prev_results, team_games, goalie_games, var_list, n_sims, goalies_prev=None):
     """Every game of one season under every variant. Returns (long rows, live pmfs)."""
     rows, pmfs = [], {}
     starters = asof.actual_starters(goalie_games)
@@ -149,7 +150,8 @@ def run_season(season, results, prev_results, team_games, goalie_games, var_list
         b2b = played.get(prev, set())
         pool = history[history["date"] < date_str].tail(BASELINE_POOL)
         gp = teams[teams["situation"] == "all"].set_index("team")["games_played"]
-        models = {lbl: Model(teams, goalies, skaters, b2b, params=prm, n_sims=n_sims) for lbl, _, _, prm, _ in var_list}
+        models = {lbl: Model(teams, goalies, skaters, b2b, params=prm, n_sims=n_sims, goalies_prev=goalies_prev)
+                  for lbl, _, _, prm, _ in var_list}
         for _, res in day.iterrows():
             m0 = models["live"]
             aa, ha = res["away"], res["home"]
@@ -188,7 +190,8 @@ def _season_job(args):
     prev = data.nhl_results(season - 1, today)
     tg = data.team_games([season])
     gg = data.goalie_games([season])  # prefetch() already refreshed the season in progress
-    return run_season(season, results, prev, tg, gg, var_list, n_sims)
+    last = asof.goalies_season(data.goalie_games([season - 1]))
+    return run_season(season, results, prev, tg, gg, var_list, n_sims, last)
 
 
 # ----------------------------------------------------------------------------

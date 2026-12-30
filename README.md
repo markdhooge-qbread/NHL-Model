@@ -6,7 +6,7 @@ NHL game flow and player prop model, synced from Google Colab.
 
 `notebooks/player_model.ipynb` has three cells:
 
-1. **Team slate sim.** Runs 10,000 Gamma-Poisson Monte Carlo sims for each game on today's slate (America/New_York date). It uses MoneyPuck 5v5 and special-teams xG, B2B fatigue, and regressed goalie GSAx with a goalie swap widget.
+1. **Team slate sim.** Runs 10,000 Gamma-Poisson Monte Carlo sims for each game on today's slate (America/New_York date). It uses MoneyPuck 5v5 and special-teams xG, B2B fatigue, and regressed goalie GSAx (this season plus last). Starters come from DailyFaceoff and ESPN once confirmed (`lineups.py`); until then the site assumes the most-used goalie, or on a back-to-back the one who didn't play last night. You can still swap a goalie by hand. Injured and scratched skaters are left out of the props.
 2. **Player props.** Projects SOG, xG / anytime goal %, and points / 1+ point % for the top 8 skaters on each team in a chosen matchup.
 3. **Box score backtest.** Compares model projections to the live or final NHL API box score for a chosen game.
 
