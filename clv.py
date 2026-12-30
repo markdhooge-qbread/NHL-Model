@@ -24,7 +24,8 @@ from model_core import implied_3way, implied_no_vig
 CAND_COLS = ["date", "saved_at", "is_top", "pick", "market", "game", "ref_mkt", "away", "home", "side", "line",
              "player", "odds", "other_odds", "imp", "p", "edge"]
 LOG_COLS = CAND_COLS + ["close_odds", "close_other_odds", "close_imp", "clv_pts", "clv_price_pct", "close_note",
-                        "logged_at"]
+                        "logged_at", "close_mins"]  # close_mins: minutes before puck drop the last price was read
+TRUE_CLOSE_MINS = 45  # a last price read this close to puck drop counts as a real closing price
 # Best bets market name -> lines-dict market key used in ref_mkt
 REF_MKT = {"ML": "ML", "Total": "TOT", "P1 Total": "P1TOT", "P1 ML": "P1ML", "F10": "F10", "P1 PL": "P1PL",
            "P1 TNB": "P1TNB", "SOG": "SOG", "Pts": "Pts", "Goal": "Goal"}
@@ -192,8 +193,27 @@ def top_pick_as_candidate(r):
             "imp": _num(r["imp"]), "p": _num(r["p"]), "edge": _num(r["edge"])}
 
 
-def with_close(cands, dk_close, logged_at):
-    """Add last-pregame price and CLV to snapshot rows."""
+def close_minutes(snap):
+    """{(away, home, ref_mkt): minutes before puck drop} from a saved lines snapshot. Older files don't have it."""
+    out = {}
+    if snap is None or "mins_before" not in snap:
+        return out
+    for game, mkt, mins in zip(snap["game"], snap["market"], snap["mins_before"]):
+        m = _num(mins)
+        if m is not None:
+            away, _, home = str(game).partition("@")
+            k = (away, home, {"TOTAL": "TOT"}.get(mkt, mkt))
+            out[k] = max(out.get(k, 0), int(m))
+    return out
+
+
+def true_closes(log):
+    """Log rows whose last price was read within TRUE_CLOSE_MINS of puck drop."""
+    return log[pd.to_numeric(log["close_mins"], errors="coerce") <= TRUE_CLOSE_MINS]
+
+
+def with_close(cands, dk_close, logged_at, close_mins=None):
+    """Add last-pregame price and CLV to snapshot rows. close_mins: see close_minutes()."""
     out = []
     for _, r in cands.iterrows():
         row = {c: r.get(c, "") for c in CAND_COLS}
@@ -210,7 +230,8 @@ def with_close(cands, dk_close, logged_at):
         row.update({"close_odds": odds_c if odds_c is not None else "", "close_other_odds": other_c if other_c is not None else "",
                     "close_imp": round(imp_c, 4) if imp_c is not None else "",
                     "clv_pts": clv_pts if clv_pts is not None else "", "clv_price_pct": clv_px if clv_px is not None else "",
-                    "close_note": note, "logged_at": logged_at})
+                    "close_note": note, "logged_at": logged_at,
+                    "close_mins": (close_mins or {}).get((ref["away"], ref["home"], ref["ref_mkt"]), "") if imp_c is not None else ""})
         out.append(row)
     return pd.DataFrame(out, columns=LOG_COLS)
 

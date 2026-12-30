@@ -14,6 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 import unicodedata
 from zoneinfo import ZoneInfo
 
+import pandas as pd
 import requests
 
 EST = ZoneInfo("America/New_York")
@@ -29,6 +30,7 @@ BROWSER_HEADERS = {
 }
 SRC_ESPN, SRC_DK = "ESPN", "DK"
 ROW_COLS = ["game", "market", "player", "line", "over_odds", "under_odds", "source"]
+SNAP_COLS = ROW_COLS + ["fetched_at", "mins_before"]  # saved snapshots: when each price was read, and how long before puck drop
 
 # NHL abbreviations the app uses, keyed by the short codes other sites use.
 ABBR_ALIASES = {"TB": "TBL", "NJ": "NJD", "SJ": "SJS", "LA": "LAK", "UTAH": "UTA", "UTH": "UTA",
@@ -119,6 +121,36 @@ def _row(game, market, player="", line=None, over=None, under=None, source=""):
             "line": "" if line is None else f"{line:g}",
             "over_odds": "" if over is None else f"{over:+d}",
             "under_odds": "" if under is None else f"{under:+d}", "source": source}
+
+
+def utc_stamp(dt):
+    return dt.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def merge_snapshot(snap, rows, starts, fetched_at, now):
+    """The day's saved lines with a new fetch folded in. Shared by the site and closing_lines.py.
+
+      * a game that has started (by `now`) keeps its last pregame lines, so live odds never replace them
+      * prices are replaced one game + market + source at a time, so a market missing from this fetch keeps
+        its last prices, while a single player dropped from a market is dropped here too
+      * a fetch never replaces prices read later than it (the site can hold a fetch for up to an hour)
+
+    starts: {'AWY@HOM': start datetime}. fetched_at, now: aware datetimes. Returns a sorted DataFrame."""
+    snap = snap.reindex(columns=SNAP_COLS).fillna("").astype(str)
+    stamp = utc_stamp(fetched_at)
+    saved = {}
+    for gm, mk, sc, at in zip(snap["game"], snap["market"], snap["source"], snap["fetched_at"]):
+        saved[(gm, mk, sc)] = max(saved.get((gm, mk, sc), ""), at)
+    fresh = []
+    for r in rows:
+        start = starts.get(r["game"])
+        if start is None or start <= now or saved.get((r["game"], r["market"], r["source"]), "") >= stamp:
+            continue
+        fresh.append({**r, "fetched_at": stamp, "mins_before": str(int((start - fetched_at).total_seconds() // 60))})
+    got = {(r["game"], r["market"], r["source"]) for r in fresh}
+    keep = snap[[k not in got for k in zip(snap["game"], snap["market"], snap["source"])]]
+    new = pd.concat([keep, pd.DataFrame(fresh, columns=SNAP_COLS)], ignore_index=True)
+    return new.astype(str).sort_values(["game", "market", "player"], kind="stable").reset_index(drop=True)
 
 
 # ----------------------------------------------------------------------------

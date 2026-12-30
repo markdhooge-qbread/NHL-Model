@@ -813,8 +813,8 @@ def load_auto_snapshot(token, date_str):
     if text is None and os.path.exists(local):
         with open(local) as f:
             text = f.read()
-    df = pd.read_csv(io.StringIO(text), dtype=str).fillna("") if text else pd.DataFrame(columns=odds_feeds.ROW_COLS)
-    return df.reindex(columns=odds_feeds.ROW_COLS).fillna(""), sha
+    df = pd.read_csv(io.StringIO(text), dtype=str).fillna("") if text else pd.DataFrame(columns=odds_feeds.SNAP_COLS)
+    return df.reindex(columns=odds_feeds.SNAP_COLS).fillna(""), sha
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -835,7 +835,7 @@ def auto_snapshot_dates(token):
 
 def save_auto_snapshot(date_str, df, sha):
     """Write the day's snapshot. Returns None on success, else an error string."""
-    text = df.reindex(columns=odds_feeds.ROW_COLS).to_csv(index=False)
+    text = df.reindex(columns=odds_feeds.SNAP_COLS).to_csv(index=False)
     token, err = _gh_token(), None
     if token:
         try:
@@ -863,9 +863,10 @@ def save_auto_snapshot(date_str, df, sha):
 @st.cache_data(ttl=FEED_TTL, show_spinner="Fetching free DraftKings odds...")
 def fetch_free_feeds(date_str, bust=0):
     """ESPN game lines and DK props. Cached an hour, so reloads don't refetch."""
+    at = datetime.datetime.now(EST)  # before the calls, so prices are never dated later than they were read
     espn_rows, espn_err = odds_feeds.fetch_espn(date_str)
     dk_rows, dk_err = odds_feeds.fetch_props(date_str)
-    return espn_rows, espn_err, dk_rows, dk_err, datetime.datetime.now(EST).strftime("%-I:%M %p ET")
+    return espn_rows, espn_err, dk_rows, dk_err, at
 
 
 def auto_lines(date_str, games, now):
@@ -878,19 +879,14 @@ def auto_lines(date_str, games, now):
     starts = {f"{g['away']}@{g['home']}": g["start"] for g in games}
     pregame = {k for k, t in starts.items() if t > now}
     if pregame and date_str >= now.date().isoformat():
-        espn_rows, espn_err, dk_rows, dk_err, fetched = fetch_free_feeds(date_str, st.session_state.get("feed_bust", 0))
+        espn_rows, espn_err, dk_rows, dk_err, fetched_at = fetch_free_feeds(date_str, st.session_state.get("feed_bust", 0))
         status.update(espn=espn_err or f"{len(espn_rows)} game prices", dk=dk_err or f"{len(dk_rows)} props",
-                      fetched=fetched)
-        fresh = pd.DataFrame([r for r in espn_rows + dk_rows if r["game"] in pregame], columns=odds_feeds.ROW_COLS)
-        if len(fresh):
-            # Replace, per game and source, only what the latest fetch actually returned.
-            got = set(zip(fresh["game"], fresh["source"]))
-            keep = snap[[(gm, sc) not in got for gm, sc in zip(snap["game"], snap["source"])]]
-            new = pd.concat([keep, fresh], ignore_index=True).sort_values(["game", "market", "player"]).reset_index(drop=True)
-            old = snap.sort_values(["game", "market", "player"]).reset_index(drop=True)
-            if not new.equals(old):
-                status["saved"] = save_auto_snapshot(date_str, new, sha) or "ok"
-                snap = new
+                      fetched=fetched_at.strftime("%-I:%M %p ET"))
+        new = odds_feeds.merge_snapshot(snap, espn_rows + dk_rows, starts, fetched_at, now)
+        old = snap.astype(str).sort_values(["game", "market", "player"], kind="stable").reset_index(drop=True)
+        if not new.equals(old):
+            status["saved"] = save_auto_snapshot(date_str, new, sha) or "ok"
+            snap = new
     lines, n = lines_from_df(snap, "feed")
     return lines, n, status
 
@@ -2141,7 +2137,8 @@ def update_clv_log(today):
             continue
         snap, _ = load_auto_snapshot(token, d)
         dk_close = lines_from_df(snap, "feed")[0] if len(snap) else None
-        new.append(clv.with_close(cands, dk_close, datetime.datetime.now(EST).strftime("%Y-%m-%d %H:%M ET")))
+        new.append(clv.with_close(cands, dk_close, datetime.datetime.now(EST).strftime("%Y-%m-%d %H:%M ET"),
+                                  clv.close_minutes(snap)))
     if not new:
         return 0, None
     log2, added = clv.append_log(log, pd.concat(new, ignore_index=True))
@@ -2845,6 +2842,10 @@ def clv_record_section(today):
         px = "NA" if s_all["avg_price_pct"] is None or pd.isna(s_all["avg_price_pct"]) else f"{s_all['avg_price_pct']:+.1f}%"
         c2.metric("All candidates: avg CLV", "NA" if s_all["avg_pts"] is None else f"{s_all['avg_pts']:+.1f} pts",
                   f"{s_all['n']} bets · price CLV {px}", delta_color="off")
+        s_true = clv.summary(clv.true_closes(log))
+        if s_true["n"]:
+            st.caption(f"**True closing prices only** (read within {clv.TRUE_CLOSE_MINS} min of puck drop): {s_true['n']} bets, "
+                       f"avg CLV {s_true['avg_pts']:+.1f} pts, beat close {fmt_pct(s_true['beat_close'], 0)}. Trust this line most.")
         by_sign = "".join(
             f"<tr><td>{b['group']}</td><td>{b['bets']}</td><td>{b['graded']}</td>"
             f"<td><b>{fmt_pct(b['hit_rate'], 0)}</b></td></tr>" for b in s_all["by_sign"])
@@ -2875,8 +2876,8 @@ def clv_record_section(today):
         """)
         st.caption("CLV = DraftKings' last pregame no-vig chance minus the no-vig chance when the pick was saved "
                    "(positive = the market moved toward us). Price CLV = the return you'd expect if the last pregame "
-                   "price is fair. The last price is the last one the site fetched (hourly, and only while someone has "
-                   "the site open), so it can be a few hours before puck drop. NA = no saved feed price or the line moved. "
+                   "price is fair. From Dec 30 on, prices are saved about 30 and 5 minutes before each puck drop; "
+                   "earlier nights' last prices can be hours old. NA = no saved feed price or the line moved. "
                    "A few dozen bets say very little: CLV and hit rates swing a lot until there are a few hundred.")
 
 
