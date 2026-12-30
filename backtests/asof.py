@@ -41,6 +41,11 @@ def goalies_asof(goalie_games, date_str):
     return out[cols]
 
 
+def goalies_season(goalie_games):
+    """Full-season goalie totals in the same shape, for the 'last season' part of the rating. None if no games."""
+    return goalies_asof(goalie_games, "9999-12-31") if len(goalie_games) else None
+
+
 def actual_starters(goalie_games):
     """(gameId, MoneyPuck team) -> playerId of the goalie with the most ice time in that game."""
     g = goalie_games[goalie_games["icetime"] > 0].sort_values("icetime", ascending=False)

@@ -41,6 +41,7 @@ def run_season(season, n_sims, min_gp, today, lines):
     results = data.nhl_results(season, today)
     tg = data.team_games([season])
     gg = data.goalie_games([season])
+    gp_prev = asof.goalies_season(data.goalie_games([season - 1]))
     played = results.groupby("date").apply(lambda d: set(d["away"]) | set(d["home"])).to_dict()
     sk = asof.empty_skaters()
     rows = []
@@ -52,7 +53,7 @@ def run_season(season, n_sims, min_gp, today, lines):
         prev = (datetime.date.fromisoformat(date_str) - datetime.timedelta(days=1)).isoformat()
         b2b = played.get(prev, set())
         gp = teams[teams["situation"] == "all"].set_index("team")["games_played"]
-        models = {k: Model(teams, goalies, sk, b2b, params=v, n_sims=n_sims) for k, v in VARIANTS.items()}
+        models = {k: Model(teams, goalies, sk, b2b, params=v, n_sims=n_sims, goalies_prev=gp_prev) for k, v in VARIANTS.items()}
         for _, res in day.iterrows():
             aa, ha, gid = res["away"], res["home"], int(res["id"])
             m0 = models["live"]

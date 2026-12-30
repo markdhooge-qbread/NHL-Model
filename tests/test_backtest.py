@@ -124,11 +124,12 @@ def test_recommend_rule():
 
 def test_backup_params_use_the_actual_starter():
     v = {x[0]: x for x in rb.variants(rb.GRID)}
-    assert v["backup_drag=0"][4] == "actual" and v["gamma_shape=6"][4] == "assumed"
+    assert v["backup_drag=-0.1"][4] == "actual" and v["gamma_shape=6"][4] == "assumed"
 
 
 def test_live_parameters_approved_nov_27():
     from model_core import DEFAULT_PARAMS as P
     # changes 1 and 2 approved Nov 27; Poisson + other goals x1.5 approved Dec 1 (totals check, Under bias fix)
     assert (P["gamma_shape"], P["other_a"], P["other_h"]) == (1e6, 0.36, 0.405)
-    assert (P["backup_prior"], P["backup_mean"], P["backup_drag"]) == (20.0, -0.18, -0.10)  # change 3 not approved
+    # one goalie rating for starters and backups, with last season counted (goalie test, Dec 29 2026)
+    assert (P["starter_prior"], P["backup_prior"], P["backup_mean"], P["backup_drag"], P["prev_season"]) == (60.0, 60.0, 0.0, 0.0, 1.0)
