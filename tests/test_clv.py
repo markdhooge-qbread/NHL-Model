@@ -82,8 +82,8 @@ def test_ref_from_label_for_old_top_picks():
 
 def test_grade_and_summary():
     fin = {"a": 2, "h": 3, "p1": {"a1": 1, "h1": 0, "first": 4.5},
-           "players": {clv.short_key("C. McDavid"): {"g": 1, "pts": 2, "sog": 4}}}
-    g = lambda m, side, line=None, player=None: clv.grade(clv.make_ref(m, "DAL @ STL", side, line, player), fin)  # noqa: E731
+           "players": {("DAL", clv.short_key("C. McDavid")): {"g": 1, "pts": 2, "sog": 4}}}
+    g = lambda m, side, line=None, player=None: clv.grade({**clv.make_ref(m, "DAL @ STL", side, line, player), "team": "DAL"}, fin)  # noqa: E731
     assert g("ML", "STL") == "hit" and g("ML", "DAL") == "miss"
     assert g("Total", "Under", 5.5) == "hit" and g("Total", "Over", 5.0) == "push"
     assert g("SOG", "Over", 3.5, "Connor McDavid") == "hit" and g("Pts", "Under", 1.5, "Connor McDavid") == "miss"

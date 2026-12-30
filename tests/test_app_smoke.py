@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 import pytest
 import requests
 
-pytest.importorskip("streamlit")
+streamlit = pytest.importorskip("streamlit")
 from streamlit.testing.v1 import AppTest  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -49,6 +49,7 @@ def _sched_game(gid, away, home, start, state):
 
 @pytest.fixture
 def fake_world(monkeypatch):
+    streamlit.cache_data.clear()  # each test has its own fake GitHub
     now = datetime.datetime.now(EST)
     today, yday = now.date().isoformat(), (now.date() - datetime.timedelta(days=1)).isoformat()
     utc = datetime.timezone.utc
@@ -146,7 +147,8 @@ def test_scheduled_visit_saves_lines_and_pick(fake_world):
     assert today in store["picks/top_picks.csv"]
     text = snapshot_site.report(at, "test", "markdhooge-qbread/NHL-Model", today)
     assert f"lines/auto/{today}.csv: 2 games" in text
-    assert "Top pick: none" not in text and "candidates" in text
+    assert "top pick: none" not in text and "candidates" in text
+    assert "Tonight's bet: " in text
 
 
 def test_bets_tab_shows_last_night(fake_world):
@@ -187,3 +189,61 @@ def test_simple_layout(fake_world):
     at.toggle(key="bets_show_all").set_value(True).run()
     assert not at.exception, [e.value for e in at.exception]
     assert any(s.key == "bets_min_p" for s in at.slider)
+
+
+def _bet_card(at):
+    return next(m.value for m in at.markdown if "Tonight's bet" in m.value)
+
+
+def _visit():
+    at = AppTest.from_file(os.path.join(ROOT, "app.py"), default_timeout=180)
+    at.secrets["GITHUB_TOKEN"] = "test"
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    return at
+
+
+def test_no_bet_tonight_but_raw_picks_are_saved(fake_world):
+    store, today, yday = fake_world
+    store[f"lines/auto/{today}.csv"] = ("game,market,player,line,over_odds,under_odds,source\n"
+                                        "DAL@STL,ML,DAL,,-110,,ESPN\nDAL@STL,ML,STL,,-110,,ESPN\n"
+                                        "DAL@STL,TOTAL,,6.5,-110,-110,ESPN\n")
+    card = _bet_card(_visit())
+    assert "No bet tonight" in card and "Closest:" in card and "needed to break even" in card
+    assert len(store[f"picks/candidates/{today}.csv"].splitlines()) >= 2 and today in store["picks/top_picks.csv"]
+
+
+def test_bet_shows_when_it_beats_the_cut(fake_world):
+    """A tiny DK cut on a price the model strongly disagrees with is a bet; the saved picks give the same one."""
+    import csv
+    import io
+
+    import clv
+
+    store, today, yday = fake_world
+    store[f"lines/auto/{today}.csv"] = ("game,market,player,line,over_odds,under_odds,source\n"
+                                        "DAL@STL,ML,DAL,,+600,,ESPN\nDAL@STL,ML,STL,,-650,,ESPN\n")
+    card = _bet_card(_visit())
+    assert "No bet tonight" not in card and "DAL ML" in card and "EV +$" in card
+    saved = clv.bet_of(list(csv.DictReader(io.StringIO(store[f"picks/candidates/{today}.csv"]))))
+    assert saved["pick"].startswith("DAL ML")
+
+
+def test_bets_record_counts_only_picks_that_beat_the_cut(fake_world, monkeypatch):
+    store, today, yday = fake_world
+    store[f"picks/candidates/{yday}.csv"] = (
+        "date,saved_at,is_top,pick,market,game,ref_mkt,away,home,side,line,player,odds,other_odds,imp,p,edge\n"
+        f"{yday},12:00 ET,1,EDM @ TBL O 5.5,Total,EDM @ TBL,TOT,EDM,TBL,Over,5.5,,100,-104,0.495,0.90,40.5\n")
+    src = open(os.path.join(ROOT, "app.py")).read().replace('BET_RULE_START = "2026-12-24"', 'BET_RULE_START = "2020-01-01"')
+    path = os.path.join(ROOT, "_app_rule_test.py")
+    try:
+        with open(path, "w") as f:
+            f.write(src)
+        at = AppTest.from_file(path, default_timeout=180)
+        at.secrets["GITHUB_TOKEN"] = "test"
+        at.run()
+    finally:
+        os.remove(path)
+    assert not at.exception, [e.value for e in at.exception]
+    assert any(e.label == "💵 Bets: 1-0 · +1.00u" for e in at.expander)
+    assert "Bet: <b>EDM @ TBL O 5.5 +100</b>" in next(m.value for m in at.markdown if "Last night" in m.value)
