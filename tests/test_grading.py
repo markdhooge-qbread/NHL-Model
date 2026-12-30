@@ -9,7 +9,7 @@ import grading as G  # noqa: E402
 
 
 def box(a, h, players=()):
-    return {"gameState": "OFF", "awayTeam": {"score": a}, "homeTeam": {"score": h},
+    return {"gameState": "OFF", "awayTeam": {"score": a, "abbrev": "VGK"}, "homeTeam": {"score": h, "abbrev": "EDM"},
             "playerByGameStats": {"awayTeam": {"forwards": [{"name": {"default": n}, "goals": g, "points": p, "sog": s}
                                                             for n, g, p, s in players]}, "homeTeam": {}}}
 
