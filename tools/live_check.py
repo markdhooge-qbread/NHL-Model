@@ -19,5 +19,9 @@ for tm in ("TBL", "BOS", "UTA", "STL", "COL"):
     print(tm, l and (l["source"], l["updated"], "pp1", [k for k, v in l["pp"].items() if v == 1], "out", l["out"], "gtd", l["gtd"], len(l["lineup"])), "espn", (inj or {}).get(tm))
 import requests
 for i in (2026020604, 2026020626):
-    b = requests.get(f"https://api-web.nhle.com/v1/gamecenter/{i}/boxscore").json()
+    for _ in range(5):
+        r = requests.get(f"https://api-web.nhle.com/v1/gamecenter/{i}/boxscore")
+        if r.ok: break
+        print(r.status_code); time.sleep(15)
+    b = r.json()
     print(i, b["gameState"], [(p["name"]["default"], p.get("starter"), p.get("toi")) for s in ("awayTeam", "homeTeam") for p in b["playerByGameStats"][s]["goalies"]])

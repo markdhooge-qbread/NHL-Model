@@ -1373,7 +1373,9 @@ if slate_date >= est_now.date():
     published_goalies = load_published_goalies(date_str)
     team_news, league_injuries = load_team_news(tuple(slate_teams))
     for pg in games_on(sched_prev, prev_str):       # who started last night, for teams on a back-to-back
-        if b2b_teams & {pg["away"], pg["home"]} & set(slate_teams):
+        need = {t for t in (pg["away"], pg["home"]) if t in slate_teams
+                and (published_goalies.get(t) or {}).get("status") not in ("confirmed", "likely")}
+        if need:
             try:
                 pbox = load_final_boxscore(pg["id"])
             except Exception:  # noqa: BLE001
