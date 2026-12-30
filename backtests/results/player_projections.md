@@ -2,8 +2,8 @@
 
 Every projection uses only games played before that day. Settings were fitted on 2024-25 and 2025-26, then
 checked on 2026-27 (through Dec 28), which was not used to fit them. Players with 5+ games.
-Inputs come from `python -m backtests.props_data`. The live code was replayed on this season with `backtests/accuracy.py` before
-the goalie change in PR 30 was merged and matched the fitted formula (correlation above 0.999); see [accuracy/README.md](accuracy/README.md).
+Inputs come from `python -m backtests.props_data`. The live code was then replayed on this season's 540 games
+(`backtests/accuracy.py`) and matches these numbers; see [accuracy/README.md](accuracy/README.md).
 
 ## What was wrong
 
@@ -52,3 +52,5 @@ Win -0.0002 ± 0.0010, over 5.5 +0.0008 ± 0.0008, over 6.5 -0.0006 ± 0.0008: n
 
 * Shots run about 2% low this season (1.52 projected, 1.56 actual). The two fit seasons were level, so it was left alone.
 * Weighting recent ice time more helped very little (under 0.0005 this season) and needs another data source, so it was left out.
+* Average absolute error on goals reads slightly higher than before (0.272 vs 0.258). That measure rewards guessing low on rare events; log
+  loss and the calibration table are the right checks for a goal chance, and both improved.
