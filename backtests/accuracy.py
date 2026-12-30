@@ -366,7 +366,12 @@ def main(argv=None):
     ap.add_argument("--n-sims", type=int, default=10_000)
     ap.add_argument("--min-gp", type=int, default=5)
     ap.add_argument("--out", default=OUT)
+    ap.add_argument("--export", action=argparse.BooleanOptionalAction, default=True,
+                    help="also write the per-game pregame inputs (props_data.py)")
     a = ap.parse_args(argv)
+    if a.export:
+        from backtests import props_data
+        props_data.main([])
     today = datetime.date.today()
     since = a.since or (today - datetime.timedelta(days=7)).isoformat()
     g, p = run(a.season, a.n_sims, a.min_gp, today)
