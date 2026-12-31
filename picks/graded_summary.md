@@ -1,23 +1,24 @@
 # Graded picks
 
-Updated 2026-12-30. 1 unit flat at the saved DK price. Graded on NHL box scores.
+Updated 2026-12-31. 1 unit flat at the saved DK price. Graded on NHL box scores.
 
 | Group | Record | Hit % | Units | Bets |
 |---|---|---|---|---|
-| Top pick | 6-9 | 40% | -4.68u | 15 |
-| All Best bets candidates | 1100-1018 | 52% | -118.07u | 2118 |
+| Top pick | 6-10 | 38% | -5.68u | 16 |
+| All Best bets candidates | 1142-1063 | 52% | -131.43u | 2205 |
 | Goal | 1-2 | 33% | +0.25u | 3 |
-| ML | 35-34 | 51% | -7.31u | 69 |
-| Pts | 557-508 | 52% | -57.26u | 1065 |
-| SOG | 472-436 | 52% | -48.54u | 908 |
-| Total | 35-38 | 48% | -5.21u | 73 |
-| Totals: Overs | 13-14 | 48% | -1.83u | 27 |
-| Totals: Unders | 22-24 | 48% | -3.38u | 46 |
+| ML | 36-35 | 51% | -7.67u | 71 |
+| Pts | 571-530 | 52% | -67.63u | 1101 |
+| SOG | 497-458 | 52% | -52.77u | 955 |
+| Total | 37-38 | 49% | -3.61u | 75 |
+| Totals: Overs | 14-14 | 50% | -1.06u | 28 |
+| Totals: Unders | 23-24 | 49% | -2.55u | 47 |
 
 ## Top picks
 
 | Date | Pick | Odds | Result | Units |
 |---|---|---|---|---|
+| 2026-12-30 | Liam Ohgren (VAN) U 2.5 SOG | -160 | miss | -1.00u |
 | 2026-12-29 | Cutter Gauthier (ANA) U 1.5 Pts | -190 | hit | +0.53u |
 | 2026-12-28 | Jonathan Marchessault (NSH) U 0.5 Pts | -115 | miss | -1.00u |
 | 2026-12-27 | Andre Burakovsky (OTT) U 0.5 Pts | -160 | miss | -1.00u |
@@ -53,3 +54,4 @@ Updated 2026-12-30. 1 unit flat at the saved DK price. Graded on NHL box scores.
 | 2026-12-27 | 94-67 | +10.23u |
 | 2026-12-28 | 76-66 | -1.49u |
 | 2026-12-29 | 139-132 | -18.66u |
+| 2026-12-30 | 42-45 | -13.36u |
