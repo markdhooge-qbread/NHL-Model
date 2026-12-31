@@ -1,0 +1,96 @@
+date,saved_at,is_top,pick,market,game,ref_mkt,away,home,side,line,player,odds,other_odds,imp,p,edge
+2026-12-31,04:50 ET,1,Gage Goncalves (TBL) U 1.5 SOG,SOG,MTL @ TBL,SOG,MTL,TBL,Under,1.5,Gage Goncalves,-105,-130,0.4754,0.6588,18.34
+2026-12-31,04:50 ET,0,Gage Goncalves (TBL) U 0.5 Pts,Pts,MTL @ TBL,Pts,MTL,TBL,Under,0.5,Gage Goncalves,-140,100,0.5385,0.6817,14.33
+2026-12-31,04:50 ET,0,Andre Burakovsky (OTT) U 0.5 Pts,Pts,PIT @ OTT,Pts,PIT,OTT,Under,0.5,Andre Burakovsky,-160,120,0.5752,0.7018,12.66
+2026-12-31,04:50 ET,0,Jake Neighbours (STL) U 0.5 Pts,Pts,STL @ VGK,Pts,STL,VGK,Under,0.5,Jake Neighbours,100,-140,0.4615,0.5815,11.99
+2026-12-31,04:50 ET,0,Brayden Point (TBL) U 2.5 SOG,SOG,MTL @ TBL,SOG,MTL,TBL,Under,2.5,Brayden Point,-140,100,0.5385,0.6535,11.51
+2026-12-31,04:50 ET,0,MacKenzie Weegar (UTA) O 1.5 SOG,SOG,COL @ UTA,SOG,COL,UTA,Over,1.5,MacKenzie Weegar,130,-180,0.4035,0.5179,11.45
+2026-12-31,04:50 ET,0,Trevor Connelly (VGK) U 2.5 SOG,SOG,STL @ VGK,SOG,STL,VGK,Under,2.5,Trevor Connelly,-130,-105,0.5246,0.6374,11.28
+2026-12-31,04:50 ET,0,Nazem Kadri (COL) O 1.5 SOG,SOG,COL @ UTA,SOG,COL,UTA,Over,1.5,Nazem Kadri,-155,115,0.5665,0.6751,10.86
+2026-12-31,04:50 ET,0,Matvei Gridin (CGY) U 2.5 SOG,SOG,WPG @ CGY,SOG,WPG,CGY,Under,2.5,Matvei Gridin,-155,115,0.5665,0.6693,10.28
+2026-12-31,04:50 ET,0,John Carlson (TBL) U 2.5 SOG,SOG,MTL @ TBL,SOG,MTL,TBL,Under,2.5,John Carlson,-150,110,0.5575,0.6586,10.1
+2026-12-31,04:50 ET,0,Ilya Mikheyev (TBL) U 1.5 SOG,SOG,MTL @ TBL,SOG,MTL,TBL,Under,1.5,Ilya Mikheyev,-110,-125,0.4853,0.5848,9.95
+2026-12-31,04:50 ET,0,Clayton Keller (UTA) O 1.5 SOG,SOG,COL @ UTA,SOG,COL,UTA,Over,1.5,Clayton Keller,-185,135,0.604,0.7019,9.79
+2026-12-31,04:50 ET,0,WPG @ CGY O 6.5,Total,WPG @ CGY,TOT,WPG,CGY,Over,6.5,,105,-125,0.4675,0.5592,9.17
+2026-12-31,04:50 ET,0,Trevor Connelly (VGK) U 0.5 Pts,Pts,STL @ VGK,Pts,STL,VGK,Under,0.5,Trevor Connelly,110,-150,0.4425,0.5269,8.44
+2026-12-31,04:50 ET,0,Simon Nemec (CGY) U 1.5 SOG,SOG,WPG @ CGY,SOG,WPG,CGY,Under,1.5,Simon Nemec,110,-150,0.4425,0.523,8.06
+2026-12-31,04:50 ET,0,Philip Broberg (STL) U 0.5 Pts,Pts,STL @ VGK,Pts,STL,VGK,Under,0.5,Philip Broberg,-135,100,0.5347,0.6135,7.89
+2026-12-31,04:50 ET,0,William Karlsson (VGK) U 2.5 SOG,SOG,STL @ VGK,SOG,STL,VGK,Under,2.5,William Karlsson,-150,110,0.5575,0.6342,7.67
+2026-12-31,04:50 ET,0,Pavel Buchnevich (STL) U 0.5 Pts,Pts,STL @ VGK,Pts,STL,VGK,Under,0.5,Pavel Buchnevich,-125,-105,0.5203,0.5959,7.56
+2026-12-31,04:50 ET,0,TBL ML (MTL @ TBL),ML,MTL @ TBL,ML,MTL,TBL,TBL,,,-115,-105,0.5108,0.5861,7.53
+2026-12-31,04:50 ET,0,Simon Nemec (CGY) U 0.5 Pts,Pts,WPG @ CGY,Pts,WPG,CGY,Under,0.5,Simon Nemec,-140,105,0.5446,0.6194,7.48
+2026-12-31,04:50 ET,0,Jordan Staal (CAR) U 0.5 Pts,Pts,CAR @ DET,Pts,CAR,DET,Under,0.5,Jordan Staal,-170,125,0.5862,0.6607,7.45
+2026-12-31,04:50 ET,0,Morgan Frost (CGY) U 0.5 Pts,Pts,WPG @ CGY,Pts,WPG,CGY,Under,0.5,Morgan Frost,-125,-110,0.5147,0.5892,7.45
+2026-12-31,04:50 ET,0,Evgeni Malkin (PIT) O 0.5 Pts,Pts,PIT @ OTT,Pts,PIT,OTT,Over,0.5,Evgeni Malkin,-120,-115,0.5049,0.578,7.31
+2026-12-31,04:50 ET,0,Jonathan Huberdeau (CGY) U 0.5 Pts,Pts,WPG @ CGY,Pts,WPG,CGY,Under,0.5,Jonathan Huberdeau,-135,100,0.5347,0.605,7.03
+2026-12-31,04:50 ET,0,Jaccob Slavin (CAR) U 0.5 Pts,Pts,CAR @ DET,Pts,CAR,DET,Under,0.5,Jaccob Slavin,-310,225,0.7108,0.7777,6.69
+2026-12-31,04:50 ET,0,Anders Lee (UTA) O 1.5 SOG,SOG,COL @ UTA,SOG,COL,UTA,Over,1.5,Anders Lee,-130,-105,0.5246,0.5915,6.69
+2026-12-31,04:50 ET,0,Dylan Cozens (OTT) U 0.5 Pts,Pts,PIT @ OTT,Pts,PIT,OTT,Under,0.5,Dylan Cozens,120,-165,0.422,0.4885,6.65
+2026-12-31,04:50 ET,0,MTL @ TBL O 5.5,Total,MTL @ TBL,TOT,MTL,TBL,Over,5.5,,-105,-115,0.4892,0.5541,6.49
+2026-12-31,04:50 ET,0,Dylan Holloway (STL) O 1.5 SOG,SOG,STL @ VGK,SOG,STL,VGK,Over,1.5,Dylan Holloway,-180,135,0.6017,0.6664,6.47
+2026-12-31,04:50 ET,0,Robert Thomas (STL) U 1.5 SOG,SOG,STL @ VGK,SOG,STL,VGK,Under,1.5,Robert Thomas,-125,-105,0.5203,0.5845,6.42
+2026-12-31,04:50 ET,0,Devon Toews (COL) U 0.5 Pts,Pts,COL @ UTA,Pts,COL,UTA,Under,0.5,Devon Toews,-160,120,0.5752,0.6392,6.4
+2026-12-31,04:50 ET,0,Vincent Trocheck (UTA) O 1.5 SOG,SOG,COL @ UTA,SOG,COL,UTA,Over,1.5,Vincent Trocheck,100,-135,0.4653,0.5293,6.39
+2026-12-31,04:50 ET,0,Gabriel Landeskog (COL) U 0.5 Pts,Pts,COL @ UTA,Pts,COL,UTA,Under,0.5,Gabriel Landeskog,-135,100,0.5347,0.5973,6.26
+2026-12-31,04:50 ET,0,Cale Makar (COL) U 2.5 SOG,SOG,COL @ UTA,SOG,COL,UTA,Under,2.5,Cale Makar,-110,-125,0.4853,0.5472,6.19
+2026-12-31,04:50 ET,0,CAR @ DET O 6.5,Total,CAR @ DET,TOT,CAR,DET,Over,6.5,,102,-122,0.4739,0.5352,6.13
+2026-12-31,04:50 ET,0,Mitch Marner (VGK) U 2.5 SOG,SOG,STL @ VGK,SOG,STL,VGK,Under,2.5,Mitch Marner,-120,-110,0.5101,0.5695,5.94
+2026-12-31,04:50 ET,0,Emmitt Finnie (DET) U 0.5 Pts,Pts,CAR @ DET,Pts,CAR,DET,Under,0.5,Emmitt Finnie,-165,120,0.578,0.6353,5.73
+2026-12-31,04:50 ET,0,Nick Robertson (PIT) O 1.5 SOG,SOG,PIT @ OTT,SOG,PIT,OTT,Over,1.5,Nick Robertson,135,-185,0.396,0.4528,5.69
+2026-12-31,04:50 ET,0,WSH @ CBJ O 6.5,Total,WSH @ CBJ,TOT,WSH,CBJ,Over,6.5,,-115,-105,0.5108,0.5675,5.67
+2026-12-31,04:50 ET,0,Mason McTavish (STL) O 1.5 SOG,SOG,STL @ VGK,SOG,STL,VGK,Over,1.5,Mason McTavish,-120,-110,0.5101,0.5667,5.66
+2026-12-31,04:50 ET,0,Lawson Crouse (UTA) O 1.5 SOG,SOG,COL @ UTA,SOG,COL,UTA,Over,1.5,Lawson Crouse,110,-145,0.4459,0.5024,5.66
+2026-12-31,04:50 ET,0,Zayne Parekh (CGY) U 0.5 Pts,Pts,WPG @ CGY,Pts,WPG,CGY,Under,0.5,Zayne Parekh,-235,170,0.6545,0.7105,5.6
+2026-12-31,04:50 ET,0,Moritz Seider (DET) O 1.5 SOG,SOG,CAR @ DET,SOG,CAR,DET,Over,1.5,Moritz Seider,-125,-110,0.5147,0.5702,5.55
+2026-12-31,04:50 ET,0,Ben Kindel (PIT) O 1.5 SOG,SOG,PIT @ OTT,SOG,PIT,OTT,Over,1.5,Ben Kindel,-155,115,0.5665,0.6202,5.37
+2026-12-31,04:50 ET,0,Brayden Point (TBL) U 0.5 Pts,Pts,MTL @ TBL,Pts,MTL,TBL,Under,0.5,Brayden Point,120,-165,0.422,0.4757,5.37
+2026-12-31,04:50 ET,0,Tomas Hertl (VGK) U 0.5 Pts,Pts,STL @ VGK,Pts,STL,VGK,Under,0.5,Tomas Hertl,105,-145,0.4518,0.5049,5.31
+2026-12-31,04:50 ET,0,Mikhail Sergachev (UTA) O 1.5 SOG,SOG,COL @ UTA,SOG,COL,UTA,Over,1.5,Mikhail Sergachev,-150,115,0.5633,0.6158,5.25
+2026-12-31,04:50 ET,0,Thomas Chabot (OTT) U 1.5 SOG,SOG,PIT @ OTT,SOG,PIT,OTT,Under,1.5,Thomas Chabot,-110,-125,0.4853,0.537,5.17
+2026-12-31,04:50 ET,0,Marco Kasper (DET) U 1.5 SOG,SOG,CAR @ DET,SOG,CAR,DET,Under,1.5,Marco Kasper,-115,-115,0.5,0.5517,5.17
+2026-12-31,04:50 ET,0,Mitch Marner (VGK) U 1.5 Pts,Pts,STL @ VGK,Pts,STL,VGK,Under,1.5,Mitch Marner,-225,165,0.6472,0.6989,5.17
+2026-12-31,04:50 ET,0,Evgeni Malkin (PIT) O 1.5 SOG,SOG,PIT @ OTT,SOG,PIT,OTT,Over,1.5,Evgeni Malkin,-175,130,0.5941,0.6456,5.15
+2026-12-31,04:50 ET,0,Ben Kindel (PIT) U 0.5 Pts,Pts,PIT @ OTT,Pts,PIT,OTT,Under,0.5,Ben Kindel,-150,110,0.5575,0.6089,5.13
+2026-12-31,04:50 ET,0,Jack Eichel (VGK) U 1.5 Pts,Pts,STL @ VGK,Pts,STL,VGK,Under,1.5,Jack Eichel,-205,150,0.6269,0.6779,5.1
+2026-12-31,04:50 ET,0,Anthony Cirelli (TBL) U 1.5 SOG,SOG,MTL @ TBL,SOG,MTL,TBL,Under,1.5,Anthony Cirelli,-115,-115,0.5,0.5509,5.09
+2026-12-31,04:50 ET,0,T.J. Hughes (COL) O 0.5 Pts,Pts,COL @ UTA,Pts,COL,UTA,Over,0.5,T.J. Hughes,150,-200,0.375,0.4258,5.08
+2026-12-31,04:50 ET,0,Ridly Greig (OTT) U 0.5 Pts,Pts,PIT @ OTT,Pts,PIT,OTT,Under,0.5,Ridly Greig,-155,115,0.5665,0.6169,5.04
+2026-12-31,04:50 ET,0,Noah Dobson (MTL) U 0.5 Pts,Pts,MTL @ TBL,Pts,MTL,TBL,Under,0.5,Noah Dobson,-225,165,0.6472,0.6974,5.02
+2026-12-31,04:50 ET,0,Vincent Trocheck (UTA) O 0.5 Pts,Pts,COL @ UTA,Pts,COL,UTA,Over,0.5,Vincent Trocheck,130,-180,0.4035,0.4523,4.88
+2026-12-31,04:50 ET,0,Jimmy Snuggerud (STL) U 0.5 Pts,Pts,STL @ VGK,Pts,STL,VGK,Under,0.5,Jimmy Snuggerud,115,-155,0.4335,0.4811,4.76
+2026-12-31,04:50 ET,0,Jack Eichel (VGK) O 2.5 SOG,SOG,STL @ VGK,SOG,STL,VGK,Over,2.5,Jack Eichel,-150,110,0.5575,0.6046,4.71
+2026-12-31,04:50 ET,0,Nick Schmaltz (UTA) U 0.5 Pts,Pts,COL @ UTA,Pts,COL,UTA,Under,0.5,Nick Schmaltz,115,-155,0.4335,0.4803,4.68
+2026-12-31,04:50 ET,0,Philip Broberg (STL) U 1.5 SOG,SOG,STL @ VGK,SOG,STL,VGK,Under,1.5,Philip Broberg,-115,-115,0.5,0.5458,4.58
+2026-12-31,04:50 ET,0,Neal Pionk (WPG) O 1.5 SOG,SOG,WPG @ CGY,SOG,WPG,CGY,Over,1.5,Neal Pionk,-125,-110,0.5147,0.5598,4.51
+2026-12-31,04:50 ET,0,Zayne Parekh (CGY) O 1.5 SOG,SOG,WPG @ CGY,SOG,WPG,CGY,Over,1.5,Zayne Parekh,120,-165,0.422,0.4671,4.51
+2026-12-31,04:50 ET,0,Matvei Gridin (CGY) U 0.5 Pts,Pts,WPG @ CGY,Pts,WPG,CGY,Under,0.5,Matvei Gridin,-110,-125,0.4853,0.5303,4.5
+2026-12-31,04:50 ET,0,Seth Jarvis (CAR) O 2.5 SOG,SOG,CAR @ DET,SOG,CAR,DET,Over,2.5,Seth Jarvis,140,-190,0.3887,0.4335,4.48
+2026-12-31,04:50 ET,0,Dylan Guenther (UTA) U 0.5 Pts,Pts,COL @ UTA,Pts,COL,UTA,Under,0.5,Dylan Guenther,115,-155,0.4335,0.4783,4.48
+2026-12-31,04:50 ET,0,Taylor Hall (CAR) U 1.5 SOG,SOG,CAR @ DET,SOG,CAR,DET,Under,1.5,Taylor Hall,110,-150,0.4425,0.4868,4.43
+2026-12-31,04:50 ET,0,UTA ML (COL @ UTA),ML,COL @ UTA,ML,COL,UTA,UTA,,,110,-130,0.4573,0.5003,4.3
+2026-12-31,04:50 ET,0,Anthony Cirelli (TBL) U 0.5 Pts,Pts,MTL @ TBL,Pts,MTL,TBL,Under,0.5,Anthony Cirelli,-105,-125,0.4797,0.5222,4.25
+2026-12-31,04:50 ET,0,Drake Batherson (OTT) U 2.5 SOG,SOG,PIT @ OTT,SOG,PIT,OTT,Under,2.5,Drake Batherson,-200,145,0.6203,0.6625,4.22
+2026-12-31,04:50 ET,0,Jonathan Huberdeau (CGY) U 1.5 SOG,SOG,WPG @ CGY,SOG,WPG,CGY,Under,1.5,Jonathan Huberdeau,-125,-110,0.5147,0.5563,4.16
+2026-12-31,04:50 ET,0,Rutger McGroarty (PIT) U 1.5 SOG,SOG,PIT @ OTT,SOG,PIT,OTT,Under,1.5,Rutger McGroarty,-160,120,0.5752,0.6166,4.14
+2026-12-31,04:50 ET,0,Artturi Lehkonen (COL) O 1.5 SOG,SOG,COL @ UTA,SOG,COL,UTA,Over,1.5,Artturi Lehkonen,-175,130,0.5941,0.6342,4.01
+2026-12-31,04:50 ET,0,Shea Theodore (VGK) U 0.5 Pts,Pts,STL @ VGK,Pts,STL,VGK,Under,0.5,Shea Theodore,-180,130,0.5965,0.6366,4.0
+2026-12-31,04:50 ET,0,Dylan Holloway (STL) O 0.5 Pts,Pts,STL @ VGK,Pts,STL,VGK,Over,0.5,Dylan Holloway,105,-145,0.4518,0.4908,3.9
+2026-12-31,04:50 ET,0,Josh Morrissey (WPG) U 0.5 Pts,Pts,WPG @ CGY,Pts,WPG,CGY,Under,0.5,Josh Morrissey,-105,-125,0.4797,0.5184,3.87
+2026-12-31,04:50 ET,0,Tommy Novak (PIT) U 0.5 Pts,Pts,PIT @ OTT,Pts,PIT,OTT,Under,0.5,Tommy Novak,-150,110,0.5575,0.5961,3.86
+2026-12-31,04:50 ET,0,Joel Farabee (CGY) U 0.5 Pts,Pts,WPG @ CGY,Pts,WPG,CGY,Under,0.5,Joel Farabee,-105,-125,0.4797,0.518,3.83
+2026-12-31,04:50 ET,0,Mikhail Sergachev (UTA) U 0.5 Pts,Pts,COL @ UTA,Pts,COL,UTA,Under,0.5,Mikhail Sergachev,-105,-130,0.4754,0.5135,3.81
+2026-12-31,04:50 ET,0,Ivan Barbashev (VGK) U 1.5 SOG,SOG,STL @ VGK,SOG,STL,VGK,Under,1.5,Ivan Barbashev,-130,-105,0.5246,0.5619,3.73
+2026-12-31,04:50 ET,0,Jake Neighbours (STL) U 1.5 SOG,SOG,STL @ VGK,SOG,STL,VGK,Under,1.5,Jake Neighbours,-145,105,0.5482,0.5851,3.69
+2026-12-31,04:50 ET,0,Aydar Suniev (CGY) U 0.5 Pts,Pts,WPG @ CGY,Pts,WPG,CGY,Under,0.5,Aydar Suniev,-235,170,0.6545,0.6907,3.62
+2026-12-31,04:50 ET,0,Devon Toews (COL) U 1.5 SOG,SOG,COL @ UTA,SOG,COL,UTA,Under,1.5,Devon Toews,105,-140,0.4554,0.4914,3.6
+2026-12-31,04:50 ET,0,Bryan Rust (PIT) U 0.5 Pts,Pts,PIT @ OTT,Pts,PIT,OTT,Under,0.5,Bryan Rust,-125,-110,0.5147,0.5506,3.59
+2026-12-31,04:50 ET,0,Andrew Copp (DET) U 0.5 Pts,Pts,CAR @ DET,Pts,CAR,DET,Under,0.5,Andrew Copp,-150,110,0.5575,0.5925,3.5
+2026-12-31,04:50 ET,0,Jimmy Snuggerud (STL) U 2.5 SOG,SOG,STL @ VGK,SOG,STL,VGK,Under,2.5,Jimmy Snuggerud,-155,115,0.5665,0.6001,3.36
+2026-12-31,04:50 ET,0,Morgan Barron (WPG) U 1.5 SOG,SOG,WPG @ CGY,SOG,WPG,CGY,Under,1.5,Morgan Barron,125,-170,0.4138,0.4474,3.36
+2026-12-31,04:50 ET,0,Noah Dobson (MTL) U 1.5 SOG,SOG,MTL @ TBL,SOG,MTL,TBL,Under,1.5,Noah Dobson,110,-150,0.4425,0.4759,3.34
+2026-12-31,04:50 ET,0,Shane Pinto (OTT) O 0.5 Pts,Pts,PIT @ OTT,Pts,PIT,OTT,Over,0.5,Shane Pinto,-115,-120,0.4951,0.5281,3.3
+2026-12-31,04:50 ET,0,DAL ML (NYR @ DAL),ML,NYR @ DAL,ML,NYR,DAL,DAL,,,-162,136,0.5934,0.6259,3.25
+2026-12-31,04:50 ET,0,Shane Pinto (OTT) U 2.5 SOG,SOG,PIT @ OTT,SOG,PIT,OTT,Under,2.5,Shane Pinto,-175,130,0.5941,0.6257,3.16
+2026-12-31,04:50 ET,0,Yegor Sharangovich (CGY) U 0.5 Pts,Pts,WPG @ CGY,Pts,WPG,CGY,Under,0.5,Yegor Sharangovich,-190,140,0.6113,0.6427,3.14
+2026-12-31,04:50 ET,0,Dylan Cozens (OTT) U 2.5 SOG,SOG,PIT @ OTT,SOG,PIT,OTT,Under,2.5,Dylan Cozens,-175,130,0.5941,0.6245,3.04
+2026-12-31,04:50 ET,0,Martin Necas (COL) U 2.5 SOG,SOG,COL @ UTA,SOG,COL,UTA,Under,2.5,Martin Necas,-185,135,0.604,0.6343,3.02
