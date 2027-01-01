@@ -1,23 +1,24 @@
 # Graded picks
 
-Updated 2026-12-31. 1 unit flat at the saved DK price. Graded on NHL box scores.
+Updated 2027-01-01. 1 unit flat at the saved DK price. Graded on NHL box scores.
 
 | Group | Record | Hit % | Units | Bets |
 |---|---|---|---|---|
-| Top pick | 6-10 | 38% | -5.68u | 16 |
-| All Best bets candidates | 1142-1063 | 52% | -131.43u | 2205 |
+| Top pick | 7-10 | 41% | -4.73u | 17 |
+| All Best bets candidates | 1197-1103 | 52% | -126.70u | 2300 |
 | Goal | 1-2 | 33% | +0.25u | 3 |
-| ML | 36-35 | 51% | -7.67u | 71 |
-| Pts | 571-530 | 52% | -67.63u | 1101 |
-| SOG | 497-458 | 52% | -52.77u | 955 |
-| Total | 37-38 | 49% | -3.61u | 75 |
-| Totals: Overs | 14-14 | 50% | -1.06u | 28 |
+| ML | 37-37 | 50% | -8.57u | 74 |
+| Pts | 599-544 | 52% | -58.74u | 1143 |
+| SOG | 520-481 | 52% | -57.97u | 1001 |
+| Total | 40-39 | 51% | -1.67u | 79 |
+| Totals: Overs | 17-15 | 53% | +0.88u | 32 |
 | Totals: Unders | 23-24 | 49% | -2.55u | 47 |
 
 ## Top picks
 
 | Date | Pick | Odds | Result | Units |
 |---|---|---|---|---|
+| 2026-12-31 | Gage Goncalves (TBL) U 1.5 SOG | -105 | hit | +0.95u |
 | 2026-12-30 | Liam Ohgren (VAN) U 2.5 SOG | -160 | miss | -1.00u |
 | 2026-12-29 | Cutter Gauthier (ANA) U 1.5 Pts | -190 | hit | +0.53u |
 | 2026-12-28 | Jonathan Marchessault (NSH) U 0.5 Pts | -115 | miss | -1.00u |
@@ -55,3 +56,4 @@ Updated 2026-12-31. 1 unit flat at the saved DK price. Graded on NHL box scores.
 | 2026-12-28 | 76-66 | -1.49u |
 | 2026-12-29 | 139-132 | -18.66u |
 | 2026-12-30 | 42-45 | -13.36u |
+| 2026-12-31 | 55-40 | +4.73u |
